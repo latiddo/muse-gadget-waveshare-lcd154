@@ -1,3 +1,5 @@
+Leer en español: [README.es.md](README.es.md)
+
 <div align="center">
 
 <img src="docs/images/waveshare-muse.jpg" alt="The Waveshare ESP32-S3-LCD-1.54 in a white case, seen at an angle, with two eyes drawn on its screen" width="640">
