@@ -1,0 +1,19 @@
+Unifont 16.0.04: the 'name' table of the font file the SDK converts
+=====================================================================
+File:    unifont-16.0.04.otf
+Fetched: https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont-16.0.04.otf
+SHA-256: 0e3981ab552231b5a2a870f2b61741903a4bf25c23ef5aeb05fdced1b3c7af4d
+         (the value esp32/tools/muse/gen_cjk_font.sh checks before converting)
+Read:    with a small script that lists the records of the font's 'name' table
+         (name IDs 0 to 14), Windows platform, English; nothing else was changed.
+
+Copyright: Copyright © 1998-2025 Roman Czyborra, Paul Hardy, Qianqian Fang, Andrew Miller, Johnnie Weaver, David Corbett, Nils Moskopp, Rebecca Bettencourt, Ho-Seok Ee, et al.
+Family: Unifont
+Subfamily: Regular
+UniqueID: Unifont-16.0.04.otf
+FullName: Unifont
+Version: Version 16.0.04
+PSName: Unifont
+VendorURL: https://unifoundry.com/unifont/
+License: Dual license: SIL Open Font License version 1.1, and GNU GPL version 2 or later with the GNU Font Embedding Exception.
+LicenseURL: https://gnu.org/licenses/gpl.html, https://scripts.sil.org/OFL

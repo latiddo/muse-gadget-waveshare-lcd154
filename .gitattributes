@@ -1,0 +1,4 @@
+# Keep the patch and the binaries byte-for-byte: no end-of-line conversion.
+*.patch -text
+*.bin   binary
+*.jpg   binary

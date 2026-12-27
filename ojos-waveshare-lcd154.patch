@@ -1,0 +1,1086 @@
+From b63dfcad77dafe234caa4fea2131b9f1c81338c4 Mon Sep 17 00:00:00 2001
+From: rvivenzio <115419896+rvivenzio@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 22:24:09 +0100
+Subject: [PATCH] esp32: add the Waveshare ESP32-S3-LCD-1.54 (no touch) board,
+ with live voice calls and its own avatar
+
+Adds a board profile for the Waveshare ESP32-S3-LCD-1.54, the version
+without touch: ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM), a 1.54" 240x240
+ST7789 LCD, ES8311 and ES7210 audio, and the BOOT, PLUS and PWR keys.
+
+- components/muse/boards/board_waveshare_s3_lcd154.c: the profile, adapted
+  from board_vn_s3_183.c. Every pin cites Waveshare's schematic and pinout
+  table, and xiaozhi-esp32 (MIT) for the same board.
+- devices/sdkconfig.muse-waveshare-s3-lcd154: its overlay. Live voice calls
+  (CONFIG_MUSE_REALTIME_VOICE) are on and OTA updates are off.
+- Kconfig, CMakeLists.txt and idf_component.yml: the board option, its
+  source file and its esp_lvgl_adapter rule.
+- tools/muse/board.sh, ports.py and avatar.py: the lcd154 board.
+- components/muse/avatar/muse_pixel.c: an avatar of two cyan eyes drawn
+  straight on black, in place of the default avatar in this build. It
+  shares no code or art with the default avatar.
+
+Tested on one board without a battery, built with ESP-IDF v6.0.3: it boots,
+pairs, keeps Wi-Fi and its token across app updates, and holds live voice
+calls. Battery operation, wake from power-off and the PLUS and PWR keys have
+not been checked.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ esp32/components/muse/CMakeLists.txt          |   4 +
+ esp32/components/muse/Kconfig                 |   6 +
+ esp32/components/muse/avatar/muse_pixel.c     | 435 ++++++++++++++++++
+ .../muse/boards/board_waveshare_s3_lcd154.c   | 364 +++++++++++++++
+ esp32/components/muse/idf_component.yml       |   4 +-
+ .../sdkconfig.muse-waveshare-s3-lcd154        |  54 +++
+ esp32/tools/muse/avatar.py                    |   5 +-
+ esp32/tools/muse/board.sh                     |   7 +-
+ esp32/tools/muse/ports.py                     |   5 +-
+ 9 files changed, 879 insertions(+), 5 deletions(-)
+ create mode 100644 esp32/components/muse/avatar/muse_pixel.c
+ create mode 100644 esp32/components/muse/boards/board_waveshare_s3_lcd154.c
+ create mode 100644 esp32/devices/sdkconfig.muse-waveshare-s3-lcd154
+
+diff --git a/esp32/components/muse/CMakeLists.txt b/esp32/components/muse/CMakeLists.txt
+index 36660863..b880a8da 100644
+--- a/esp32/components/muse/CMakeLists.txt
++++ b/esp32/components/muse/CMakeLists.txt
+@@ -11,6 +11,8 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
++# Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: added the Waveshare ESP32-S3-LCD-1.54 board's source file.
+ 
+ # Muse: the voice companion UI that runs beside Home Link on boards with a
+ # display (CONFIG_MUSE_BOARD_*). Link-only builds register an empty component,
+@@ -293,6 +295,8 @@ if(CONFIG_MUSE_ENABLED)
+         list(APPEND srcs "boards/board_waveshare_s3_lcd349.c")
+     elseif(CONFIG_MUSE_BOARD_VN_S3_183)
+         list(APPEND srcs "boards/board_vn_s3_183.c")
++    elseif(CONFIG_MUSE_BOARD_WAVESHARE_S3_LCD154)
++        list(APPEND srcs "boards/board_waveshare_s3_lcd154.c")
+     elseif(CONFIG_MUSE_BOARD_AI_PASSPORT)
+         list(APPEND srcs "boards/board_ai_passport.c")
+     elseif(CONFIG_MUSE_BOARD_WXM_WG1200)
+diff --git a/esp32/components/muse/Kconfig b/esp32/components/muse/Kconfig
+index 57d15ddd..5e3b9c0b 100644
+--- a/esp32/components/muse/Kconfig
++++ b/esp32/components/muse/Kconfig
+@@ -11,6 +11,8 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
++# Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: added the Waveshare ESP32-S3-LCD-1.54 board option.
+ 
+ menu "Muse"
+ 
+@@ -284,6 +286,9 @@ menu "Muse"
+         config MUSE_BOARD_WAVESHARE_S3_LCD349
+             bool "Waveshare ESP32-S3-Touch-LCD-3.49 V2 (172x640 touch LCD, ES8311 and ES7210)"
+             depends on IDF_TARGET_ESP32S3
++        config MUSE_BOARD_WAVESHARE_S3_LCD154
++            bool "Waveshare ESP32-S3-LCD-1.54 (240x240 LCD, no touch, ES8311 and ES7210)"
++            depends on IDF_TARGET_ESP32S3
+         config MUSE_BOARD_VN_S3_183
+             bool "VN ESP32-S3 board (1.83\" 284x240 NV3023 LCD, ES8311 and ES7210)"
+             depends on IDF_TARGET_ESP32S3
+@@ -412,6 +417,7 @@ menu "Muse"
+         default "waveshare_s3_lcd128" if MUSE_BOARD_WAVESHARE_S3_LCD128
+         default "waveshare_s3_lcd349" if MUSE_BOARD_WAVESHARE_S3_LCD349
+         default "vn_s3_183" if MUSE_BOARD_VN_S3_183
++        default "waveshare_s3_lcd154" if MUSE_BOARD_WAVESHARE_S3_LCD154
+         default "ai_passport" if MUSE_BOARD_AI_PASSPORT
+         default "wxm_wg1200" if MUSE_BOARD_WXM_WG1200
+         default "waveshare_p4_lcd35" if MUSE_BOARD_WAVESHARE_P4_LCD35
+diff --git a/esp32/components/muse/avatar/muse_pixel.c b/esp32/components/muse/avatar/muse_pixel.c
+new file mode 100644
+index 00000000..e284ab01
+--- /dev/null
++++ b/esp32/components/muse/avatar/muse_pixel.c
+@@ -0,0 +1,435 @@
++/* Copyright (c) 2026 muse-gadget-waveshare-lcd154 contributors
++ * SPDX-License-Identifier: Apache-2.0 */
++
++/*
++ * The board's avatar is just two big cyan eyes, drawn straight on the UI's
++ * background (pure black). No panel, so no square or rounded corner shows.
++ * Original drawing and code, written for this board; it implements the
++ * muse_pixel.h interface and shares no code or art with the default avatar.
++ *
++ * Each eye is a distance field on the 64x64 grid (a rounded box that can be cut,
++ * an arc, or a cross), so the poses are a handful of numbers that ease from
++ * one state to the next.
++ */
++#include <math.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <string.h>
++
++#include "muse_pixel.h"
++
++#define W MUSE_PX_W
++#define H MUSE_PX_H
++
++#define DOZE_S    45.0f   /* idle this long and the eyes fall asleep */
++#define MAP_MAX   512
++
++enum { C_BG, C_EYE, C_LOW, C_GLOW1, C_GLOW2, C_SHINE, C_COUNT };   /* C_BG is 0: memset clears */
++
++#define RGB_CYAN   0x7df0ffu
++#define RGB_SLEEP  0x4fa9bdu
++#define RGB_RED    0xff6b6bu
++/* The UI's own thinking and responding colours (muse_turn_dot.h). With exactly
++ * these as accents, the UI leaves its turn dot off the face. The eyes stay cyan. */
++#define RGB_THINK  0xe07bffu
++#define RGB_REPLY  0x6ff0bfu
++
++static uint8_t s_fb[W * H];
++static uint16_t s_pal[C_COUNT];
++static uint32_t s_outer;          /* the UI's background (0x000000 here): the avatar's too */
++static uint8_t s_map[MAP_MAX];
++
++/* ---- colours ------------------------------------------------------------ */
++
++static uint32_t mix(uint32_t a, uint32_t b, float t)
++{
++    uint32_t out = 0;
++    for (int s = 0; s <= 16; s += 8) {
++        float ca = (float)((a >> s) & 0xff), cb = (float)((b >> s) & 0xff);
++        out |= (uint32_t)(ca + (cb - ca) * t + 0.5f) << s;
++    }
++    return out;
++}
++
++static uint16_t to565(uint32_t c)
++{
++    return (uint16_t)(((c >> 8) & 0xf800) | ((c >> 5) & 0x07e0) | ((c >> 3) & 0x001f));
++}
++
++static void set_palette(uint32_t eye, float fade)
++{
++    uint32_t bg = s_outer;
++    uint32_t lit = mix(bg, eye, fade);
++    s_pal[C_BG] = to565(bg);
++    s_pal[C_EYE] = to565(lit);
++    s_pal[C_LOW] = to565(mix(bg, lit, 0.78f));
++    s_pal[C_GLOW1] = to565(mix(bg, lit, 0.30f));
++    s_pal[C_GLOW2] = to565(mix(bg, lit, 0.12f));
++    s_pal[C_SHINE] = to565(mix(bg, 0xffffffu, fade));
++}
++
++uint32_t muse_pixel_accent(muse_mode_t mode)
++{
++    switch (mode) {
++    case MUSE_MODE_THINKING: return RGB_THINK;
++    case MUSE_MODE_SPEAKING: return RGB_REPLY;
++    case MUSE_MODE_ERROR:    return RGB_RED;
++    case MUSE_MODE_OFF:      return RGB_SLEEP;
++    default:                 return RGB_CYAN;
++    }
++}
++
++uint32_t muse_pixel_working_accent(void)
++{
++    return 0;   /* working keeps thinking's */
++}
++
++void muse_pixel_set_background(uint32_t rgb)
++{
++    s_outer = rgb & 0xffffffu;
++}
++
++/* ---- poses -------------------------------------------------------------- */
++
++typedef enum { SHAPE_CAPSULE, SHAPE_ARC, SHAPE_CROSS } shape_t;
++
++typedef struct {
++    float x, y;     /* centre */
++    float hw, hh;   /* half width and height */
++    float lid;      /* 0..1 of the height cut flat from the top */
++    float round;    /* corners: 1 = capsule, less = squarer */
++} eye_t;
++
++typedef struct {
++    eye_t eye[2];
++    float gx, gy;   /* gaze: where the shine sits */
++    float halo;     /* extra glow reach, in cells */
++} face_t;
++
++static float clampf(float v, float lo, float hi)
++{
++    return v < lo ? lo : (v > hi ? hi : v);
++}
++
++static float frand(void)
++{
++    static uint32_t seed = 0x1a71dd0u;
++    seed = seed * 1664525u + 1013904223u;
++    return (float)(seed >> 16) / 65535.0f;
++}
++
++/* Blinks and wandering gaze, kept across frames. */
++static struct {
++    float t;
++    float next_blink, blink_at;
++    float next_gaze, gx, gy;
++    bool started;
++} s_life;
++
++static float blink_amount(float t)
++{
++    if (t >= s_life.next_blink) {
++        s_life.blink_at = t;
++        /* now and then, a double blink */
++        s_life.next_blink = t + (frand() < 0.18f ? 0.28f : 2.2f + 3.0f * frand());
++    }
++    float age = t - s_life.blink_at;
++    return age < 0 || age > 0.16f ? 0 : 1.0f - fabsf(age - 0.08f) / 0.08f;
++}
++
++static void wander(float t)
++{
++    if (t >= s_life.next_gaze) {
++        bool centre = frand() < 0.4f;
++        s_life.gx = centre ? 0 : (frand() * 2 - 1) * 3.5f;
++        s_life.gy = centre ? 0 : (frand() * 2 - 1) * 2.0f;
++        s_life.next_gaze = t + 1.2f + 2.4f * frand();
++    }
++}
++
++static void both(face_t *f, float x, float y, float hw, float hh)
++{
++    for (int i = 0; i < 2; i++) {
++        float side = i ? 1.0f : -1.0f;
++        f->eye[i] = (eye_t){ 32.0f + side * x, y, hw, hh, 0, 1 };
++    }
++}
++
++static void shift(face_t *f, float dx, float dy)
++{
++    for (int i = 0; i < 2; i++) {
++        f->eye[i].x += dx;
++        f->eye[i].y += dy;
++    }
++    f->gx = dx;
++    f->gy = dy;
++}
++
++static void asleep(face_t *f, float t)
++{
++    both(f, 12, 33.5f + sinf(t * 1.2f) * 0.8f, 8, 1.5f);
++}
++
++static void target(const muse_pose_t *p, face_t *f, shape_t *shape, uint32_t *color, float *fade)
++{
++    float t = p->t, level = clampf(p->level, 0, 1);
++    *shape = SHAPE_CAPSULE;
++    *color = RGB_CYAN;
++    *fade = 1;
++    memset(f, 0, sizeof(*f));
++    both(f, 12, 32, 8, 13);
++
++    switch (p->mode) {
++    case MUSE_MODE_BOOT:
++        if (p->mode_t < 0.9f) {
++            asleep(f, t);
++            *color = RGB_SLEEP;
++        }
++        break;
++    case MUSE_MODE_LISTENING:
++        /* wide open and round, looking straight out; the halo follows the voice */
++        both(f, 14, 32, 11, 13.0f + level * 2.0f);
++        f->halo = 1.5f + level * 5.0f;
++        break;
++    case MUSE_MODE_THINKING:
++        if (p->working > 0.5f) {
++            /* half-lidded and down on the job, scanning */
++            both(f, 13, 34, 9, 11);
++            f->eye[0].lid = f->eye[1].lid = 0.5f;
++            shift(f, sinf(t * 3.2f) * 4.0f, 4);
++        } else {
++            /* up and aside, one eye narrower than the other */
++            float side = sinf(t * 1.6f) >= -0.2f ? 1.0f : -1.0f;
++            both(f, 12, 32, 7, 10);
++            f->eye[side > 0 ? 0 : 1].hh = 6.5f;
++            shift(f, side * 6.0f, -9);
++        }
++        break;
++    case MUSE_MODE_SPEAKING:
++        /* soft squares that bounce and stretch with the voice */
++        both(f, 13, 32.0f - level * 3.0f, 10.5f - level * 1.5f, 7.0f + level * 7.0f);
++        f->eye[0].round = f->eye[1].round = 0.55f;
++        f->halo = level * 3.0f;
++        break;
++    case MUSE_MODE_ERROR:
++        *shape = SHAPE_CROSS;
++        *color = RGB_RED;
++        if (p->mode_t < 0.6f) {
++            shift(f, sinf(t * 40.0f) * 2.0f, 0);
++        }
++        break;
++    case MUSE_MODE_OFF:
++        /* close, then shrink to two dots as the light goes */
++        if (p->mode_t >= 0.3f) {
++            asleep(f, 0);
++            *color = RGB_SLEEP;
++            f->eye[0].hw = f->eye[1].hw = 8.0f - clampf((p->mode_t - 0.5f) / 0.8f, 0, 1) * 5.5f;
++        }
++        *fade = clampf(1.0f - (p->mode_t - 0.6f) / 1.4f, 0.4f, 1);
++        break;
++    default: /* idle */
++        if (p->mode_t > DOZE_S) {
++            asleep(f, t);
++            *color = RGB_SLEEP;
++        } else {
++            f->eye[0].hh = f->eye[1].hh = 13.0f + sinf(t * 1.6f) * 0.6f;
++            /* looks straight at you first, then the gaze starts to wander */
++            wander(t);
++            if (p->mode_t > 4.0f) {
++                shift(f, s_life.gx, s_life.gy);
++            }
++        }
++        break;
++    }
++
++    if (p->happy > 0.2f && p->mode != MUSE_MODE_ERROR) {
++        /* petted: ^ ^ with a hop */
++        *shape = SHAPE_ARC;
++        *color = RGB_CYAN;
++        *fade = 1;
++        both(f, 13, 31.0f - fabsf(sinf(t * 9.0f)) * 3.0f * p->happy, 10, 8);
++        f->halo = 2;
++    }
++}
++
++static void ease(face_t *cur, const face_t *to, float k)
++{
++    float *c = (float *)cur;
++    const float *g = (const float *)to;
++    for (unsigned i = 0; i < sizeof(face_t) / sizeof(float); i++) {
++        c[i] += (g[i] - c[i]) * k;
++    }
++}
++
++/* ---- drawing ------------------------------------------------------------ */
++
++/* Distance to a rounded box of half size (hw, hh) and corner radius r. */
++static float box_dist(float dx, float dy, float hw, float hh, float r)
++{
++    float qx = fabsf(dx) - (hw - r), qy = fabsf(dy) - (hh - r);
++    float ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
++    float in = qx > qy ? qx : qy;
++    return sqrtf(ox * ox + oy * oy) + (in < 0 ? in : 0) - r;
++}
++
++static float capsule_dist(const eye_t *e, float x, float y)
++{
++    float d = box_dist(x - e->x, y - e->y, e->hw, e->hh, (e->hw < e->hh ? e->hw : e->hh) * e->round);
++    if (e->lid > 0.01f) {
++        float cut = (e->y - e->hh + e->lid * 2 * e->hh) - y;
++        d = d > cut ? d : cut;
++    }
++    return d;
++}
++
++/* ^ : the upper half of a ring, with round ends. */
++static float arc_dist(const eye_t *e, float x, float y)
++{
++    float r = e->hw - 2.0f, dx = x - e->x, dy = y - (e->y + r * 0.5f);
++    if (dy <= 0) {
++        return fabsf(sqrtf(dx * dx + dy * dy) - r) - 2.6f;
++    }
++    float ex = fabsf(dx) - r;
++    return sqrtf(ex * ex + dy * dy) - 2.6f;
++}
++
++static float cross_dist(const eye_t *e, float x, float y)
++{
++    float dx = fabsf(x - e->x), dy = fabsf(y - e->y);
++    /* folded into one quadrant, both strokes are the segment (0,0)-(7,8) */
++    float h = clampf((dx * 7 + dy * 8) / (7 * 7 + 8 * 8), 0, 1);
++    float px = dx - 7 * h, py = dy - 8 * h;
++    return sqrtf(px * px + py * py) - 2.6f;
++}
++
++static const uint8_t BAYER[4][4] = {
++    { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 },
++};
++
++static void put(int x, int y, uint8_t c)
++{
++    if ((unsigned)x < W && (unsigned)y < H) {
++        s_fb[y * W + x] = c;
++    }
++}
++
++static void draw_eye(const eye_t *e, shape_t shape, float halo, float gx, float gy)
++{
++    float reach = 3.5f + halo;
++    int x0 = (int)(e->x - e->hw - reach) - 1, x1 = (int)(e->x + e->hw + reach) + 1;
++    int y0 = (int)(e->y - e->hh - reach - 4) - 1, y1 = (int)(e->y + e->hh + reach + 4) + 1;
++
++    for (int y = y0 < 0 ? 0 : y0; y <= y1 && y < H; y++) {
++        for (int x = x0 < 0 ? 0 : x0; x <= x1 && x < W; x++) {
++            float fx = x + 0.5f, fy = y + 0.5f;
++            float d = shape == SHAPE_ARC     ? arc_dist(e, fx, fy)
++                      : shape == SHAPE_CROSS ? cross_dist(e, fx, fy)
++                                             : capsule_dist(e, fx, fy);
++            uint8_t *cell = &s_fb[y * W + x];
++            if (d <= 0) {
++                bool low = shape == SHAPE_CAPSULE && e->hh > 5 && d > -1.6f && fy > e->y + e->hh * 0.25f;
++                *cell = low ? C_LOW : C_EYE;
++            } else if (d <= 1.3f) {
++                if (*cell != C_EYE && *cell != C_LOW) {
++                    *cell = C_GLOW1;
++                }
++            } else if (d <= reach) {
++                /* two dithered steps fade the halo into the black: bright rim, dim halo, nothing */
++                float k = 1.0f - (d - 1.3f) / (reach - 1.3f);   /* 1 at the rim, 0 at the edge */
++                float b = (BAYER[y & 3][x & 3] + 0.5f) / 16.0f;
++                uint8_t glow = k > 0.5f ? ((k - 0.5f) * 2.0f > b ? C_GLOW1 : C_GLOW2) : (k * 2.0f > b ? C_GLOW2 : C_BG);
++                if (glow == C_GLOW1 && (*cell == C_BG || *cell == C_GLOW2)) {
++                    *cell = C_GLOW1;
++                } else if (glow == C_GLOW2 && *cell == C_BG) {
++                    *cell = C_GLOW2;
++                }
++            }
++        }
++    }
++
++    /* the catch light, an upright oval near the top that follows the gaze */
++    if (shape == SHAPE_CAPSULE && e->hh > 5) {
++        float sx = e->x - e->hw * 0.12f + gx * 0.35f;
++        float top = e->y - e->hh + e->lid * 2 * e->hh;
++        float sy = top + e->hh * (e->lid > 0.2f ? 0.28f : 0.45f) + gy * 0.15f;
++        float rx = e->hw * 0.28f, ry = e->hw * (e->lid > 0.2f ? 0.22f : 0.40f);
++        for (int y = (int)(sy - ry); y <= (int)(sy + ry) + 1; y++) {
++            for (int x = (int)(sx - rx); x <= (int)(sx + rx) + 1; x++) {
++                float ux = (x + 0.5f - sx) / rx, uy = (y + 0.5f - sy) / ry;
++                if (ux * ux + uy * uy <= 1.0f && capsule_dist(e, x + 0.5f, y + 0.5f) < -1.0f) {
++                    put(x, y, C_SHINE);
++                }
++            }
++        }
++    }
++}
++
++void muse_pixel_render(const muse_pose_t *p)
++{
++    static face_t cur;
++    face_t to;
++    shape_t shape;
++    uint32_t color;
++    float fade;
++
++    float dt = s_life.started ? clampf(p->t - s_life.t, 0, 0.2f) : 0.04f;
++    if (!s_life.started) {
++        s_life.next_blink = p->t + 2.0f;
++        s_life.blink_at = -1;
++        s_life.next_gaze = p->t + 1.5f;
++    }
++    s_life.t = p->t;
++
++    target(p, &to, &shape, &color, &fade);
++    if (!s_life.started) {
++        cur = to;
++        s_life.started = true;
++    } else {
++        ease(&cur, &to, 1.0f - expf(-dt * 16.0f));
++    }
++
++    float blink = blink_amount(p->t);
++    bool may_blink = shape == SHAPE_CAPSULE && p->mode != MUSE_MODE_OFF && p->mode != MUSE_MODE_BOOT;
++
++    set_palette(color, fade);
++    memset(s_fb, C_BG, sizeof(s_fb));
++    for (int i = 0; i < 2; i++) {
++        eye_t e = cur.eye[i];
++        if (may_blink && e.hh > 1.5f) {
++            e.hh += (1.5f - e.hh) * blink;
++        }
++        draw_eye(&e, shape, cur.halo, cur.gx, cur.gy);
++    }
++}
++
++/* ---- to the screen ------------------------------------------------------ */
++
++uint16_t muse_pixel_cell_rgb565(int x, int y)
++{
++    return (unsigned)x < W && (unsigned)y < H ? s_pal[s_fb[y * W + x]] : 0;
++}
++
++void muse_pixel_set_size(int px)
++{
++    int size = px < MAP_MAX ? px : MAP_MAX;
++    for (int i = 0; i < size; i++) {
++        s_map[i] = (uint8_t)(i * W / size);
++    }
++}
++
++void muse_pixel_scale(uint16_t *dst, int stride_px, int x0, int x1, int y0, int y1)
++{
++    size_t row_bytes = (size_t)(x1 - x0 + 1) * sizeof(uint16_t);
++    const uint16_t *prev = NULL;
++    for (int y = y0; y <= y1; y++, dst += stride_px) {
++        if (prev && s_map[y] == s_map[y - 1]) {
++            memcpy(dst, prev, row_bytes);
++        } else {
++            const uint8_t *row = &s_fb[s_map[y] * W];
++            for (int x = x0; x <= x1; x++) {
++                dst[x - x0] = s_pal[row[s_map[x]]];
++            }
++        }
++        prev = dst;
++    }
++}
+diff --git a/esp32/components/muse/boards/board_waveshare_s3_lcd154.c b/esp32/components/muse/boards/board_waveshare_s3_lcd154.c
+new file mode 100644
+index 00000000..a6692290
+--- /dev/null
++++ b/esp32/components/muse/boards/board_waveshare_s3_lcd154.c
+@@ -0,0 +1,364 @@
++/*
++ * Copyright (c) Meta Platforms, Inc. and affiliates.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ *
++ * Adapted from board_vn_s3_183.c for the Waveshare ESP32-S3-LCD-1.54.
++ */
++
++/*
++ * Waveshare ESP32-S3-LCD-1.54, the version without touch: an ESP32-S3R8 (16 MB
++ * flash, 8 MB octal PSRAM) with a 1.54" 240x240 IPS LCD on an ST7789 over SPI,
++ * an ES8311 codec and NS4150B amp for the speaker, an ES7210 ADC for two mics,
++ * the BOOT (Vol-), PLUS (Vol+) and PWR keys, and a battery connector. Native
++ * USB Serial/JTAG. The QMI8658 IMU and the microSD slot are unused.
++ *
++ * Sources, cited below by letter:
++ *   [S] Waveshare's schematic "ESP32-S3-LCD-1.54", its GPIO table and sheets:
++ *       https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.54/ESP32-S3-LCD-1.54-Schematic.pdf
++ *       (SHA-256 3f551b71e2e80eaa4a766f3aa6cba623332554068524e42df629a51835c87102)
++ *   [D] Waveshare's pinout table, one for both versions of the board:
++ *       https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54
++ *   [X] xiaozhi-esp32 at 2aadcead (MIT, Copyright (c) 2025 Shenzhen Xinzhi
++ *       Future Technology Co., Ltd. and Project Contributors):
++ *       main/boards/waveshare/esp32-s3-touch-lcd-1.54/config.h and
++ *       esp32-s3-touch-lcd-1.54.cc, main/audio/codecs/box_audio_codec.cc
++ */
++#include "driver/gpio.h"
++#include "driver/i2c_master.h"
++#include "driver/i2s_std.h"
++#include "driver/ledc.h"
++#include "driver/spi_master.h"
++#include "esp_check.h"
++#include "esp_codec_dev_defaults.h"
++#include "esp_lcd_panel_io.h"
++#include "esp_lcd_panel_ops.h"
++#include "esp_lcd_panel_st7789.h"
++#include "esp_log.h"
++#include "esp_lv_adapter.h"
++#include "esp_sleep.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++
++#include "muse_audio.h"
++#include "muse_board.h"
++#include "muse_mem.h"
++
++static const char *TAG = "board";
++
++/* The panel: 240x240, no gap, swap or mirror, RGB order, colors inverted, SPI
++ * mode 3 at 40 MHz, ESP-IDF's ST7789 driver with no table of its own [X]. */
++#define LCD_H_RES 240
++#define LCD_V_RES 240
++#define LCD_HOST SPI3_HOST          /* [X] */
++#define LCD_SCLK GPIO_NUM_38        /* LCD_CLK [S][D][X] */
++#define LCD_MOSI GPIO_NUM_39        /* LCD_DIN [S][D][X] */
++#define LCD_CS GPIO_NUM_21          /* [S][D][X] */
++#define LCD_DC GPIO_NUM_45          /* [S][D][X] */
++#define LCD_RST GPIO_NUM_40         /* [S][D][X]; pulled low by R1 until driven [S] */
++#define LCD_BL GPIO_NUM_46          /* [S][D][X]; active high: the gate of an N-MOSFET, pulled low [S] */
++/* Two buffers of 16 rows, 15 KB of internal RAM, as vn_s3_183. */
++#define DRAW_BUF_LINES 16
++
++/* ES8311 and ES7210, with the IMU on the same bus [S][D][X]. */
++#define I2C_SDA GPIO_NUM_42
++#define I2C_SCL GPIO_NUM_41
++
++#define I2S_MCLK GPIO_NUM_8         /* I2S_MCLK [S][D][X] */
++#define I2S_BCLK GPIO_NUM_9         /* I2S_SCLK [S][D][X] */
++#define I2S_WS GPIO_NUM_10          /* I2S_LRCK [S][D][X] */
++#define I2S_DIN GPIO_NUM_11         /* I2S_ASDOUT: ES7210 to the ESP32 [S][D][X] */
++#define I2S_DOUT GPIO_NUM_12        /* I2S_DSDIN: the ESP32 to the ES8311 [S][D][X] */
++#define PA_EN GPIO_NUM_7            /* PA_CTRL [S][D][X]; amp on while high, pulled low [S] */
++
++#define TALK_GPIO GPIO_NUM_0        /* BOOT / KEY_MINUS [S][D][X] */
++#define MENU_GPIO GPIO_NUM_4        /* PLUS / KEY_PLUS [S][D][X]: opens the menu, then moves down */
++#define UP_GPIO GPIO_NUM_5          /* PWR / KEY_PWR [S][D][X]: moves up, or back from a page */
++
++/* Holds the battery's switch on: it drives the transistor T1 that keeps the
++ * P-MOSFET Q2 conducting [S][D]; [X] sets it high at boot. On USB the board
++ * doesn't need it (Q3 cuts the battery while VBUS is there) [S]. */
++#define BAT_EN GPIO_NUM_2
++
++static i2c_master_bus_handle_t s_i2c;
++static esp_lcd_panel_io_handle_t s_io;
++static esp_lcd_panel_handle_t s_panel;
++static muse_gpio_button_t s_talk, s_menu, s_up;
++
++static esp_err_t init(void)
++{
++    /* First: on battery the board stays on only while PWR is held, until this. */
++    gpio_set_level(BAT_EN, 1);
++    const gpio_config_t bat_en = {
++        .pin_bit_mask = 1ULL << BAT_EN,
++        .mode = GPIO_MODE_OUTPUT,
++    };
++    ESP_RETURN_ON_ERROR(gpio_config(&bat_en), TAG, "battery hold");
++
++    const i2c_master_bus_config_t i2c_cfg = {
++        .i2c_port = I2C_NUM_0,
++        .sda_io_num = I2C_SDA,
++        .scl_io_num = I2C_SCL,
++        .clk_source = I2C_CLK_SRC_DEFAULT,
++        .glitch_ignore_cnt = 7,
++        .flags.enable_internal_pullup = true,
++    };
++    ESP_RETURN_ON_ERROR(i2c_new_master_bus(&i2c_cfg, &s_i2c), TAG, "i2c");
++    ESP_RETURN_ON_ERROR(muse_gpio_button_init(&s_talk, TALK_GPIO), TAG, "talk button");
++    ESP_RETURN_ON_ERROR(muse_gpio_button_init(&s_menu, MENU_GPIO), TAG, "menu button");
++    return muse_gpio_button_init(&s_up, UP_GPIO);
++}
++
++static lv_display_t *display_start(lv_indev_t **touch)
++{
++    (void)touch;
++    const ledc_timer_config_t bl_timer = {
++        .speed_mode = LEDC_LOW_SPEED_MODE,
++        .duty_resolution = LEDC_TIMER_10_BIT,
++        .timer_num = LEDC_TIMER_0,
++        .freq_hz = 20000,
++        .clk_cfg = LEDC_AUTO_CLK,
++    };
++    const ledc_channel_config_t bl_ch = {
++        .gpio_num = LCD_BL,
++        .speed_mode = LEDC_LOW_SPEED_MODE,
++        .channel = LEDC_CHANNEL_0,
++        .timer_sel = LEDC_TIMER_0,
++        .duty = 0,
++    };
++    if (ledc_timer_config(&bl_timer) != ESP_OK || ledc_channel_config(&bl_ch) != ESP_OK) {
++        return NULL;
++    }
++
++    const spi_bus_config_t bus = {
++        .sclk_io_num = LCD_SCLK,
++        .mosi_io_num = LCD_MOSI,
++        .miso_io_num = GPIO_NUM_NC,
++        .quadwp_io_num = GPIO_NUM_NC,
++        .quadhd_io_num = GPIO_NUM_NC,
++        .max_transfer_sz = LCD_H_RES * DRAW_BUF_LINES * 2,
++    };
++    if (spi_bus_initialize(LCD_HOST, &bus, SPI_DMA_CH_AUTO) != ESP_OK) {
++        return NULL;
++    }
++    const esp_lcd_panel_io_spi_config_t io_cfg = {
++        .cs_gpio_num = LCD_CS,
++        .dc_gpio_num = LCD_DC,
++        .spi_mode = 3,
++        .pclk_hz = 40 * 1000 * 1000,
++        .trans_queue_depth = 10,
++        .lcd_cmd_bits = 8,
++        .lcd_param_bits = 8,
++    };
++    if (esp_lcd_new_panel_io_spi(LCD_HOST, &io_cfg, &s_io) != ESP_OK) {
++        return NULL;
++    }
++    const esp_lcd_panel_dev_config_t panel_cfg = {
++        .reset_gpio_num = LCD_RST,
++        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
++        .bits_per_pixel = 16,
++    };
++    if (esp_lcd_new_panel_st7789(s_io, &panel_cfg, &s_panel) != ESP_OK) {
++        return NULL;
++    }
++    esp_lcd_panel_reset(s_panel);
++    esp_lcd_panel_init(s_panel);
++    esp_lcd_panel_invert_color(s_panel, true);
++    esp_lcd_panel_disp_on_off(s_panel, true);
++
++    esp_lv_adapter_config_t adapter_cfg = ESP_LV_ADAPTER_DEFAULT_CONFIG();
++    adapter_cfg.task_core_id = MUSE_UI_CORE;
++    adapter_cfg.task_priority = MUSE_UI_PRIORITY;
++    if (esp_lv_adapter_init(&adapter_cfg) != ESP_OK) {
++        return NULL;
++    }
++    const esp_lv_adapter_display_config_t disp_cfg = {
++        .panel = s_panel,
++        .panel_io = s_io,
++        .profile = {
++            .interface = ESP_LV_ADAPTER_PANEL_IF_OTHER,
++            .rotation = ESP_LV_ADAPTER_ROTATE_0,
++            .hor_res = LCD_H_RES,
++            .ver_res = LCD_V_RES,
++            .buffer_height = DRAW_BUF_LINES,
++            .use_psram = false,
++            .require_double_buffer = true,
++        },
++        .tear_avoid_mode = ESP_LV_ADAPTER_TEAR_AVOID_MODE_NONE,
++    };
++    lv_display_t *disp = esp_lv_adapter_register_display(&disp_cfg);
++    if (!disp || esp_lv_adapter_start() != ESP_OK) {
++        return NULL;
++    }
++    return disp;
++}
++
++static bool display_lock(int timeout_ms)
++{
++    return esp_lv_adapter_lock(timeout_ms) == ESP_OK;
++}
++
++static void set_brightness(int pct)
++{
++    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, pct * 1023 / 100);
++    ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
++}
++
++/* SLPIN/SLPOUT; GRAM is kept. */
++static void panel_sleep(bool sleep)
++{
++    esp_lcd_panel_io_tx_param(s_io, sleep ? 0x10 : 0x11, NULL, 0);
++    if (!sleep) {
++        vTaskDelay(pdMS_TO_TICKS(120));
++    }
++}
++
++/* ES8311 out and ES7210 in on one duplex I2S bus, MCLK from GPIO8. Both codecs
++ * answer at their default addresses: ES8311's CE is pulled low, ES7210's AD0
++ * and AD1 are tied low [S][X].
++ *
++ * The ES7210's inputs [S]: MIC1 and MIC2 are the two microphones (the part the
++ * schematic names MIC1 goes to input MIC2, and the other way round), and MIC3
++ * takes the speaker's output through an RC network, the echo reference. [X]
++ * reads it as TDM and takes MIC1 as the voice and MIC3 as the reference
++ * (BoxAudioCodec's input_reference). Muse takes one mono mic and no reference,
++ * so this is plain I2S with MIC1 and MIC2, as the Waveshare 1.75C does, and
++ * mic_slot 0 is MIC1. Slot 1 is the second microphone, not the speaker as on
++ * vn_s3_183. */
++static esp_err_t audio_init(esp_codec_dev_handle_t *spk, esp_codec_dev_handle_t *mic)
++{
++    i2s_chan_handle_t tx, rx;
++    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
++    chan_cfg.auto_clear = true;
++    ESP_RETURN_ON_ERROR(i2s_new_channel(&chan_cfg, &tx, &rx), TAG, "i2s channel");
++    const i2s_std_config_t std_cfg = {
++        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(MUSE_AUDIO_RATE),
++        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
++        .gpio_cfg = {
++            .mclk = I2S_MCLK,
++            .bclk = I2S_BCLK,
++            .ws = I2S_WS,
++            .dout = I2S_DOUT,
++            .din = I2S_DIN,
++        },
++    };
++    ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(tx, &std_cfg), TAG, "i2s tx");
++    ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(rx, &std_cfg), TAG, "i2s rx");
++    ESP_RETURN_ON_ERROR(i2s_channel_enable(tx), TAG, "i2s tx on");
++    ESP_RETURN_ON_ERROR(i2s_channel_enable(rx), TAG, "i2s rx on");
++
++    audio_codec_i2s_cfg_t i2s_cfg = { .port = I2S_NUM_0, .rx_handle = rx, .tx_handle = tx };
++    const audio_codec_data_if_t *data_if = audio_codec_new_i2s_data(&i2s_cfg);
++    audio_codec_i2c_cfg_t dac_i2c = { .port = I2C_NUM_0, .addr = ES8311_CODEC_DEFAULT_ADDR, .bus_handle = s_i2c };
++    audio_codec_i2c_cfg_t adc_i2c = { .port = I2C_NUM_0, .addr = ES7210_CODEC_DEFAULT_ADDR, .bus_handle = s_i2c };
++    const audio_codec_ctrl_if_t *dac_ctrl = audio_codec_new_i2c_ctrl(&dac_i2c);
++    const audio_codec_ctrl_if_t *adc_ctrl = audio_codec_new_i2c_ctrl(&adc_i2c);
++    const audio_codec_gpio_if_t *gpio_if = audio_codec_new_gpio();
++    ESP_RETURN_ON_FALSE(data_if && dac_ctrl && adc_ctrl && gpio_if, ESP_ERR_NO_MEM, TAG, "codec interfaces");
++
++    es8311_codec_cfg_t dac_cfg = {
++        .ctrl_if = dac_ctrl,
++        .gpio_if = gpio_if,
++        .codec_mode = ESP_CODEC_DEV_WORK_MODE_DAC,
++        .pa_pin = PA_EN,
++        .use_mclk = true,
++        .hw_gain = { .pa_voltage = 5.0, .codec_dac_voltage = 3.3 },   /* [X]'s values; AVDD is 3V3 [S] */
++    };
++    const audio_codec_if_t *dac = es8311_codec_new(&dac_cfg);
++    ESP_RETURN_ON_FALSE(dac, ESP_FAIL, TAG, "ES8311 not responding");
++    es7210_codec_cfg_t adc_cfg = {
++        .ctrl_if = adc_ctrl,
++        .mic_selected = ES7210_SEL_MIC1 | ES7210_SEL_MIC2,
++    };
++    const audio_codec_if_t *adc = es7210_codec_new(&adc_cfg);
++    ESP_RETURN_ON_FALSE(adc, ESP_FAIL, TAG, "ES7210 not responding");
++
++    esp_codec_dev_cfg_t out_cfg = { .dev_type = ESP_CODEC_DEV_TYPE_OUT, .codec_if = dac, .data_if = data_if };
++    esp_codec_dev_cfg_t in_cfg = { .dev_type = ESP_CODEC_DEV_TYPE_IN, .codec_if = adc, .data_if = data_if };
++    *spk = esp_codec_dev_new(&out_cfg);
++    *mic = esp_codec_dev_new(&in_cfg);
++    return *spk && *mic ? ESP_OK : ESP_FAIL;
++}
++
++static unsigned poll_buttons(void)
++{
++    unsigned ev = muse_gpio_button_poll(&s_talk) | muse_gpio_button_poll(&s_menu) << 2;
++    if (muse_gpio_button_poll(&s_up) & MUSE_BTN_TALK_PRESS) {
++        ev |= MUSE_BTN_UP;
++    }
++    return ev;
++}
++
++/* Deep sleep, woken by BOOT, as vn_s3_183. BAT_EN isn't held through it, so on
++ * battery R28 should turn the battery's switch off [S] and PWR would turn the
++ * board on again; on USB it stays asleep until BOOT. The battery half comes
++ * from the schematic alone: untested, no battery fitted. */
++static esp_err_t power_off(void)
++{
++    set_brightness(0);
++    esp_lcd_panel_disp_on_off(s_panel, false);
++    while (gpio_get_level(TALK_GPIO) == 0) {
++        vTaskDelay(pdMS_TO_TICKS(20));
++    }
++    ESP_RETURN_ON_ERROR(esp_sleep_enable_ext0_wakeup(TALK_GPIO, 0), TAG, "wake button");
++    esp_deep_sleep_start();
++    return ESP_FAIL;
++}
++
++/* SAFE mode (muse_board_t.safe_display_off): the backlight off (active high: its PWM's duty 0). */
++static void safe_display_off(void)
++{
++    muse_board_pin_hold(LCD_BL, 0);
++}
++
++/* The SAFE key (muse_board_t.safe_key: the way into and out of SAFE): BOOT (GPIO0, the talk key), read raw. */
++static bool safe_key(void)
++{
++    return muse_gpio_safe_key(TALK_GPIO, true);
++}
++
++/* No read_power yet: no battery fitted. Its ADC is GPIO1 and the charger's
++ * status GPIO3 [S][D][X]. */
++static const muse_board_t s_board = {
++    .name = "Waveshare ESP32-S3-LCD-1.54",
++    .width = LCD_H_RES,
++    .height = LCD_V_RES,
++    .round = false,
++    .touch = false,
++    .diagonal_in = 1.54f,
++    .talk_button = "boot",
++    .aux_button = "plus",
++    .wake_button = "boot",      /* power_off wakes on BOOT (GPIO0), not PLUS */
++    /* Where the menu puts each key's hint: not yet checked against the case. */
++    .talk_hint = { LV_ALIGN_BOTTOM_LEFT, 8, -8 },
++    .aux_hint = { LV_ALIGN_BOTTOM_RIGHT, -8, -8 },
++    .frame_ms = 40,
++    .init = init,
++    .display_start = display_start,
++    .display_lock = display_lock,
++    .display_unlock = esp_lv_adapter_unlock,
++    .set_brightness = set_brightness,
++    .safe_display_off = safe_display_off,
++    .panel_sleep = panel_sleep,
++    .audio_init = audio_init,
++    .mic_slot = 0,              /* ES7210 MIC1; slot 1 is MIC2 */
++    .poll_buttons = poll_buttons,
++    .power_off = power_off,
++    .safe_key = safe_key,
++};
++
++/* Home Link's app_main starts Muse with this board (main/main.c). */
++const muse_board_t *muse_board_get(void)
++{
++    return &s_board;
++}
+diff --git a/esp32/components/muse/idf_component.yml b/esp32/components/muse/idf_component.yml
+index 1b8a092d..2e7e7de2 100644
+--- a/esp32/components/muse/idf_component.yml
++++ b/esp32/components/muse/idf_component.yml
+@@ -11,6 +11,8 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
++# Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: added waveshare_s3_lcd154 to the esp_lvgl_adapter rule.
+ 
+ dependencies:
+   idf:
+@@ -69,7 +71,7 @@ dependencies:
+   espressif/esp_lvgl_adapter:
+     version: "0.6.4"
+     rules:
+-      - if: "$CONFIG{MUSE_BOARD_ID} in [\"dfrobot_unihiker_k10\", \"ostb_echoear_2st\", \"esp_vocat_1_2\", \"waveshare_s3_175c\", \"waveshare_s3_175\", \"waveshare_s3_18\", \"waveshare_s3_216\", \"waveshare_s3_206\", \"waveshare_s3_185b\", \"waveshare_s3_185c\", \"waveshare_s3_143\", \"waveshare_s3_146\", \"lilygo_s3_amoled_175\", \"lilygo_t_embed_cc1101\", \"aipi\", \"atk_dnesp32s3_box\", \"atk_dnesp32s3_box2\", \"m5stack_cardputer_adv\", \"m5stack_atoms3\", \"sensecap_watcher\", \"m5stack_sticks3\", \"crowpanel_advance_43\", \"m5stack_stickc_plus2\", \"m5stack_stopwatch\", \"m5stack_triviapod\", \"seeed_wio_tracker_l2\", \"seeed_xiao_s3_147\", \"fnk0104b\", \"vn_s3_183\", \"ai_passport\", \"waveshare_s3_lcd128\", \"spotpear_esp32_ai_128\", \"esp_mosaico\", \"waveshare_p4_lcd35\", \"deotaland_rorolee\", \"waveshare_s3_lcd19\", \"waveshare_s3_143c\", \"viewe_smartring_plus\", \"waveshare_s3_lcd_35\", \"waveshare_c6_18\", \"opengnd_sku01\"]"
++      - if: "$CONFIG{MUSE_BOARD_ID} in [\"dfrobot_unihiker_k10\", \"ostb_echoear_2st\", \"esp_vocat_1_2\", \"waveshare_s3_175c\", \"waveshare_s3_175\", \"waveshare_s3_18\", \"waveshare_s3_216\", \"waveshare_s3_206\", \"waveshare_s3_185b\", \"waveshare_s3_185c\", \"waveshare_s3_143\", \"waveshare_s3_146\", \"lilygo_s3_amoled_175\", \"lilygo_t_embed_cc1101\", \"aipi\", \"atk_dnesp32s3_box\", \"atk_dnesp32s3_box2\", \"m5stack_cardputer_adv\", \"m5stack_atoms3\", \"sensecap_watcher\", \"m5stack_sticks3\", \"crowpanel_advance_43\", \"m5stack_stickc_plus2\", \"m5stack_stopwatch\", \"m5stack_triviapod\", \"seeed_wio_tracker_l2\", \"seeed_xiao_s3_147\", \"fnk0104b\", \"vn_s3_183\", \"waveshare_s3_lcd154\", \"ai_passport\", \"waveshare_s3_lcd128\", \"spotpear_esp32_ai_128\", \"esp_mosaico\", \"waveshare_p4_lcd35\", \"deotaland_rorolee\", \"waveshare_s3_lcd19\", \"waveshare_s3_143c\", \"viewe_smartring_plus\", \"waveshare_s3_lcd_35\", \"waveshare_c6_18\", \"opengnd_sku01\"]"
+   espressif/esp_lcd_ili9341:
+     version: "^2.1.0"
+     rules:
+diff --git a/esp32/devices/sdkconfig.muse-waveshare-s3-lcd154 b/esp32/devices/sdkconfig.muse-waveshare-s3-lcd154
+new file mode 100644
+index 00000000..5e630efe
+--- /dev/null
++++ b/esp32/devices/sdkconfig.muse-waveshare-s3-lcd154
+@@ -0,0 +1,54 @@
++# Waveshare ESP32-S3-LCD-1.54, without touch: ESP32-S3R8 (16 MB flash, 8 MB
++# octal PSRAM), 1.54" 240x240 ST7789 LCD, ES8311 speaker, ES7210 mics,
++# BOOT/PLUS/PWR, battery connector. Native USB Serial/JTAG, BOOT on GPIO0.
++# Sources (pin by pin in components/muse/boards/board_waveshare_s3_lcd154.c):
++#   Waveshare's schematic (chip, flash, PSRAM, USB, pins):
++#   https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.54/ESP32-S3-LCD-1.54-Schematic.pdf
++#   Waveshare's pinout table: https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54
++#   xiaozhi-esp32 (MIT) at 2aadcead,
++#   main/boards/waveshare/esp32-s3-touch-lcd-1.54/
++# Load last, after sdkconfig.defaults and sdkconfig.muse.
++CONFIG_IDF_TARGET="esp32s3"
++CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-waveshare-s3-lcd154"
++CONFIG_MUSE_DEVICE_MODEL_NAME="Waveshare ESP32-S3-LCD-1.54"
++CONFIG_MUSE_BOARD_WAVESHARE_S3_LCD154=y
++CONFIG_HOMEHUB_BUTTON_GPIO=0
++CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
++CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
++CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
++CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_muse.csv"
++CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
++
++# PSRAM is required for the UI, images, voice session and tunnel.
++CONFIG_SPIRAM=y
++CONFIG_SPIRAM_MODE_OCT=y
++CONFIG_SPIRAM_SPEED_80M=y
++CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y
++CONFIG_SPIRAM_RODATA=y
++CONFIG_SPIRAM_XIP_FROM_PSRAM=y
++CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM=y
++CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
++CONFIG_ESP32S3_DATA_CACHE_64KB=y
++CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
++CONFIG_LV_DRAW_SW_DRAW_UNIT_CNT=2
++# The screen's own text stays in English (the default); captions keep their
++# accents (fonts/muse_font_latin_16.c).
++CONFIG_MUSE_LATIN_FONT=y
++CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
++CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
++# Static buffers in PSRAM: Wi-Fi's, lwIP's and BT's, and those marked
++# EXT_RAM_BSS_ATTR (Muse's chat turn, the tunnel batch). Without it free
++# internal RAM falls to 6 KB pieces and BLE setup can't start its 8 KB task.
++# The chip always has PSRAM, so booting without it needn't be allowed.
++CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
++# CONFIG_SPIRAM_IGNORE_NOTFOUND is not set
++# That forces Wi-Fi's TX buffers static, in internal RAM: 8, not 16, at 1.6 KB
++# each, which voice over the tunnel doesn't fill.
++CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=8
++# Live voice calls with Muse (experimental): a tap on BOOT starts one and the
++# next press hangs up; holding it still sends a voice note (components/muse/
++# Kconfig; README.md, "talk with Muse live"). Muse's greeting and software
++# echo cancellation stay off, their defaults.
++CONFIG_MUSE_REALTIME_VOICE=y
++# Public builds: no over-the-air updates (the repo signing key is a public dev key).
++CONFIG_HOMEHUB_OTA_ENABLED=n
+diff --git a/esp32/tools/muse/avatar.py b/esp32/tools/muse/avatar.py
+index 321069b4..9fe270a4 100644
+--- a/esp32/tools/muse/avatar.py
++++ b/esp32/tools/muse/avatar.py
+@@ -12,6 +12,8 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
++# Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: added the lcd154 board to the board tables.
+ 
+ """Put your avatar on your board: ask Muse for it, build it and flash it.
+ 
+@@ -134,6 +136,7 @@ BOARDS = {
+     "Waveshare ESP32-S3-Touch-LCD-3.49": "lcd349",
+     "SpotPear ESP32-AI-1.28 v1.0": "spotpear",
+     "VN ESP32-S3 1.83-inch NV3023": "vn183",
++    "Waveshare ESP32-S3-LCD-1.54": "lcd154",
+     "FoloToy AI Passport": "ai-passport",
+     "Waveshare ESP32-P4 3.5": "p4lcd35",
+     "Deotaland RoRoLee": "rorolee",
+@@ -145,7 +148,7 @@ BOARDS = {
+ }
+ # Keep the existing keys for saved avatar builds and flash history.
+ BOARD_ALIASES = {"ostb-echoear-2st": "echoear"}
+-CHAT_BOARDS = ("k10", "s3", "s3n", "s3-18", "s3-216", "s3-206", "rlcd42", "185b", "185c", "143c", "143", "146", "lilygo175", "tembed-cc1101", "aipi", "atk-box", "atk-box2", "box3", "sticks3", "watcher", "stopwatch", "triviapod", "l2", "xiao147", "cores3", "cores3lite", "stackchan", "crowpanel-43", "core2", "fnk0104b", "jc3248w535", "lcd7", "lcd128", "lcd349", "spotpear", "vn183", "echoear", "esp-vocat-1.2", "p4lcd35", "rorolee", "lcd19", "smartring-plus", "s3lcd35", "wg1200", "opengnd-sku01")
++CHAT_BOARDS = ("k10", "s3", "s3n", "s3-18", "s3-216", "s3-206", "rlcd42", "185b", "185c", "143c", "143", "146", "lilygo175", "tembed-cc1101", "aipi", "atk-box", "atk-box2", "box3", "sticks3", "watcher", "stopwatch", "triviapod", "l2", "xiao147", "cores3", "cores3lite", "stackchan", "crowpanel-43", "core2", "fnk0104b", "jc3248w535", "lcd7", "lcd128", "lcd349", "lcd154", "spotpear", "vn183", "echoear", "esp-vocat-1.2", "p4lcd35", "rorolee", "lcd19", "smartring-plus", "s3lcd35", "wg1200", "opengnd-sku01")
+ # A board.sh case line: alias) profile=...; ...;;
+ BOARD_LINE = re.compile(r"^\s*([\w.-]+)\)\s+profile=([\w.-]+);([^\n]*?);;", re.M)
+ 
+diff --git a/esp32/tools/muse/board.sh b/esp32/tools/muse/board.sh
+index 84d89cff..a091cd32 100755
+--- a/esp32/tools/muse/board.sh
++++ b/esp32/tools/muse/board.sh
+@@ -12,9 +12,11 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
++# Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: added the lcd154 board.
+ 
+ # Build or flash Home Link for one board, or print its build directory (dir):
+-#   tools/muse/board.sh build|flash|dir <k10|s3|s3-gadget|s3-video|s3n|s3-18|s3-216|s3-206|rlcd42|185b|185c|143c|143|146|lilygo175|tembed-cc1101|mosaico|mosaico-video|aipi|atk-box|atk-box2|box3|c6|c6-206|c6ble|watcher|watcher-gadget|watcher-video|sticks3|crowpanel-43|plus2|cardputer-adv|atoms3|stopwatch|stopwatch-video|triviapod|l2|xiao147|cores3|cores3lite|stackchan|core2|fnk0104b|jc3248w535|lcd7|lcd128|lcd349|spotpear|vn183|ai-passport|ostb-echoear-2st|echoear|esp-vocat-1.2|p4lcd35|rorolee|lcd19|smartring-plus|s3lcd35|wg1200|opengnd-sku01> [serial|port]
++#   tools/muse/board.sh build|flash|dir <k10|s3|s3-gadget|s3-video|s3n|s3-18|s3-216|s3-206|rlcd42|185b|185c|143c|143|146|lilygo175|tembed-cc1101|mosaico|mosaico-video|aipi|atk-box|atk-box2|box3|c6|c6-206|c6ble|watcher|watcher-gadget|watcher-video|sticks3|crowpanel-43|plus2|cardputer-adv|atoms3|stopwatch|stopwatch-video|triviapod|l2|xiao147|cores3|cores3lite|stackchan|core2|fnk0104b|jc3248w535|lcd7|lcd128|lcd349|lcd154|spotpear|vn183|ai-passport|ostb-echoear-2st|echoear|esp-vocat-1.2|p4lcd35|rorolee|lcd19|smartring-plus|s3lcd35|wg1200|opengnd-sku01> [serial|port]
+ # Logs: muse_build.log and muse_flash.log in the build directory. flash finds
+ # the board's port by its USB device (tools/muse/ports.py); with several of a
+ # kind attached, pass the one's USB serial number (the MAC on native USB) or its
+@@ -41,7 +43,7 @@
+ # ESP-Iris System Update bundle, never esptool (devices/README.md).
+ set -uo pipefail
+ umask 077   # build outputs, logs and images hold the SDK token: private
+-cmd=${1:?build|flash|dir}; board=${2:?k10|s3|s3-gadget|s3-video|s3n|s3-18|s3-216|s3-206|rlcd42|185b|185c|143c|143|146|lilygo175|tembed-cc1101|mosaico|mosaico-video|aipi|atk-box|atk-box2|box3|c6|c6-206|c6ble|watcher|watcher-gadget|watcher-video|sticks3|crowpanel-43|plus2|cardputer-adv|atoms3|stopwatch|stopwatch-video|triviapod|l2|xiao147|cores3|cores3lite|stackchan|core2|fnk0104b|jc3248w535|lcd7|lcd128|lcd349|spotpear|vn183|ai-passport|ostb-echoear-2st|echoear|esp-vocat-1.2|p4lcd35|rorolee|lcd19|smartring-plus|s3lcd35|wg1200|opengnd-sku01}
++cmd=${1:?build|flash|dir}; board=${2:?k10|s3|s3-gadget|s3-video|s3n|s3-18|s3-216|s3-206|rlcd42|185b|185c|143c|143|146|lilygo175|tembed-cc1101|mosaico|mosaico-video|aipi|atk-box|atk-box2|box3|c6|c6-206|c6ble|watcher|watcher-gadget|watcher-video|sticks3|crowpanel-43|plus2|cardputer-adv|atoms3|stopwatch|stopwatch-video|triviapod|l2|xiao147|cores3|cores3lite|stackchan|core2|fnk0104b|jc3248w535|lcd7|lcd128|lcd349|lcd154|spotpear|vn183|ai-passport|ostb-echoear-2st|echoear|esp-vocat-1.2|p4lcd35|rorolee|lcd19|smartring-plus|s3lcd35|wg1200|opengnd-sku01}
+ root=$(cd "$(dirname "$0")/../.." && pwd)
+ case $board in
+     s3)      profile=waveshare-s3-175c;    target=esp32s3 ;;
+@@ -100,6 +102,7 @@ case $board in
+     lcd128) profile=waveshare-s3-lcd128; target=esp32s3 ;;
+     lcd349) profile=waveshare-s3-lcd349; target=esp32s3 ;;
+     vn183)   profile=vn-s3-183;            target=esp32s3 ;;
++    lcd154)  profile=waveshare-s3-lcd154;  target=esp32s3 ;;
+     p4lcd35) profile=waveshare-p4-lcd35;   target=esp32p4 ;;
+     rorolee) profile=deotaland-rorolee;    target=esp32s3 ;;
+     smartring-plus) profile=viewe-smartring-plus; target=esp32s3 ;;
+diff --git a/esp32/tools/muse/ports.py b/esp32/tools/muse/ports.py
+index 77241718..a9e9d1f7 100755
+--- a/esp32/tools/muse/ports.py
++++ b/esp32/tools/muse/ports.py
+@@ -12,6 +12,8 @@
+ # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
++#
++# Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: added the lcd154 board's USB entry.
+ 
+ """Finds a board's serial port by the USB device behind it.
+ 
+@@ -94,6 +96,7 @@ USB = {
+     "lcd349": USJ,
+     "spotpear": USJ,
+     "vn183": USJ,
++    "lcd154": USJ,
+     "ai-passport": USJ,
+     "p4lcd35": CH343,
+     "rorolee": USJ,
+@@ -110,7 +113,7 @@ USB = {
+ }
+ # Boards whose console takes Muse's serial commands (tools/muse/chat.py). The
+ # Watcher reads them on its CH342 port with MUSE_CONSOLE_UART.
+-COMMANDS = ("k10", "s3", "s3-gadget", "s3-video", "s3n", "s3-18", "s3-216", "s3-206", "rlcd42", "185b", "185c", "143c", "143", "146", "lilygo175", "tembed-cc1101", "aipi", "atk-box", "atk-box2", "box3", "c6", "c6-206", "c6ble", "sticks3", "watcher", "watcher-gadget", "watcher-video", "plus2", "cardputer-adv", "atoms3", "stopwatch", "stopwatch-video", "triviapod", "l2", "xiao147", "cores3", "cores3lite", "stackchan", "crowpanel-43", "core2", "fnk0104b", "jc3248w535", "lcd7", "lcd128", "lcd349", "spotpear", "vn183", "ai-passport", "ostb-echoear-2st", "esp-vocat-1.2", "echoear", "p4lcd35", "rorolee", "lcd19", "smartring-plus", "s3lcd35", "wg1200", "opengnd-sku01")
++COMMANDS = ("k10", "s3", "s3-gadget", "s3-video", "s3n", "s3-18", "s3-216", "s3-206", "rlcd42", "185b", "185c", "143c", "143", "146", "lilygo175", "tembed-cc1101", "aipi", "atk-box", "atk-box2", "box3", "c6", "c6-206", "c6ble", "sticks3", "watcher", "watcher-gadget", "watcher-video", "plus2", "cardputer-adv", "atoms3", "stopwatch", "stopwatch-video", "triviapod", "l2", "xiao147", "cores3", "cores3lite", "stackchan", "crowpanel-43", "core2", "fnk0104b", "jc3248w535", "lcd7", "lcd128", "lcd349", "lcd154", "spotpear", "vn183", "ai-passport", "ostb-echoear-2st", "esp-vocat-1.2", "echoear", "p4lcd35", "rorolee", "lcd19", "smartring-plus", "s3lcd35", "wg1200", "opengnd-sku01")
+ # Bridges that drop bytes when a whole packet arrives at once, so writes to them
+ # go 64 bytes at a time at the line rate (paced_esptool.py, chat.Board.write).
+ PACED = (CH342,)
+-- 
+2.56.0.windows.3
+
