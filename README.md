@@ -1,127 +1,129 @@
-Leer en español: [README.es.md](README.es.md)
+Read in English: [README.en.md](README.en.md)
 
 <div align="center">
 
-<img src="docs/images/waveshare-muse.jpg" alt="The Waveshare ESP32-S3-LCD-1.54 in a white case, seen at an angle, with two eyes drawn on its screen" width="640">
+<img src="docs/images/waveshare-muse.jpg" alt="La Waveshare ESP32-S3-LCD-1.54 en una carcasa blanca, vista en ángulo, con dos ojos dibujados en la pantalla" width="640">
 
-<sub>Board shown in a case.</sub>
+<sub>Placa mostrada con su carcasa.</sub>
 
 # muse-gadget-waveshare-lcd154
 
-Unofficial community patch that lets the **Waveshare ESP32-S3-LCD-1.54** (non-touch version) run [Muse Gadgets](https://github.com/meta/muse-gadget-sdk), Meta's open-source SDK for connecting your own hardware to Muse.
+Parche comunitario no oficial que permite usar la **Waveshare ESP32-S3-LCD-1.54** (versión sin pantalla táctil) con [Muse Gadgets](https://github.com/meta/muse-gadget-sdk), el SDK de código abierto de Meta para conectar tu propio hardware a Muse.
 
-![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
-![Board: Waveshare ESP32-S3-LCD-1.54](https://img.shields.io/badge/board-Waveshare%20ESP32--S3--LCD--1.54-informational)
+![Licencia: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
+![Placa: Waveshare ESP32-S3-LCD-1.54](https://img.shields.io/badge/board-Waveshare%20ESP32--S3--LCD--1.54-informational)
 ![ESP-IDF v6.0.3](https://img.shields.io/badge/ESP--IDF-v6.0.3-red)
 
-**Unofficial, and not affiliated with Meta, Muse or Waveshare.**
+**No oficial y sin relación con Meta, Muse ni Waveshare.** (Original en inglés: *Unofficial, and not affiliated with Meta, Muse or Waveshare.*)
 
 </div>
 
-> **Not official.** This project is not made, endorsed or supported by Meta, Muse or Waveshare. Names are used only to say what the patch works with.
-> **Personal, non-commercial use only**, under the [Gadget SDK Terms](https://gadgets.muse.ai/sdk-terms).
+> **No oficial.** Este proyecto no está hecho, respaldado ni soportado por Meta, Muse ni Waveshare. Los nombres se usan solo para decir con qué funciona el parche.
+> **Solo para uso personal y no comercial**, según las [Gadget SDK Terms](https://gadgets.muse.ai/sdk-terms).
+>
+> (Original en inglés: *Not official. This project is not made, endorsed or supported by Meta, Muse or Waveshare. Names are used only to say what the patch works with. Personal, non-commercial use only, under the Gadget SDK Terms.*)
 
-## Contents
+## Contenido
 
-- [Quick start](#quick-start)
-- [What this is](#what-this-is)
-- [Status](#status)
-- [Downloads](#downloads)
-- [Before you start: your own token](#before-you-start-your-own-token)
-- [What the patch changes](#what-the-patch-changes)
-- [Build](#build)
-- [Flash](#flash)
-- [Using it](#using-it)
-- [The screen](#the-screen)
-- [What the eyes mean](#what-the-eyes-mean)
-- [Things to know](#things-to-know)
-- [License](#license)
+- [Inicio rápido](#inicio-rápido)
+- [Qué es esto](#qué-es-esto)
+- [Estado](#estado)
+- [Descargas](#descargas)
+- [Antes de empezar: tu propio token](#antes-de-empezar-tu-propio-token)
+- [Qué cambia el parche](#qué-cambia-el-parche)
+- [Compilar](#compilar)
+- [Grabar](#grabar)
+- [Uso](#uso)
+- [La pantalla](#la-pantalla)
+- [Qué significan los ojos](#qué-significan-los-ojos)
+- [Cosas que conviene saber](#cosas-que-conviene-saber)
+- [Licencia](#licencia)
 
-## Quick start
+## Inicio rápido
 
-You need your own Muse account and your own SDK token ([details](#before-you-start-your-own-token)).
+Necesitas tu propia cuenta de Muse y tu propio token del SDK ([detalles](#antes-de-empezar-tu-propio-token)).
 
-1. Check that your board is the **ESP32-S3-LCD-1.54, the version without touch** ([Which board](#what-this-is)).
-2. Download the firmware files from the **Releases** page of this repository ([Downloads](#downloads)).
-3. Flash the board: first install with `muse-gadget-waveshare-lcd154-full.bin` at 0x0. This erases the whole flash ([Flash](#flash)).
-4. Open [gadgets.muse.ai/install](https://gadgets.muse.ai/install) and use **"Send token to gadget"**. Never press "Connect & install" ([your own token](#before-you-start-your-own-token)).
-5. Pair the board from the Muse app ([your own token](#before-you-start-your-own-token)).
+1. Comprueba que tu placa es la **ESP32-S3-LCD-1.54, la versión sin pantalla táctil** ([Qué placa](#qué-es-esto)).
+2. Descarga los archivos del firmware desde la página de **Releases** de este repositorio ([Descargas](#descargas)).
+3. Graba la placa: primera instalación con `muse-gadget-waveshare-lcd154-full.bin` en 0x0. Esto borra toda la memoria flash ([Grabar](#grabar)).
+4. Abre [gadgets.muse.ai/install](https://gadgets.muse.ai/install) y usa **"Send token to gadget"**. No pulses nunca "Connect & install" ([tu propio token](#antes-de-empezar-tu-propio-token)).
+5. Empareja la placa desde la app de Muse ([tu propio token](#antes-de-empezar-tu-propio-token)).
 
-## What this is
+## Qué es esto
 
-This repository is a **patch**, not a fork of the SDK. It adds to Meta's Muse Gadget SDK:
+Este repositorio es un **parche**, no una copia (fork) del SDK. Añade al SDK Muse Gadget de Meta:
 
-- A board profile for the Waveshare ESP32-S3-LCD-1.54 (ST7789 240×240 screen, 16 MB flash, 8 MB PSRAM, native USB).
-- An **original avatar**: two large eyes in light cyan (`#7df0ff`) with a white catch-light and a soft glow, on a pure black background, drawn with original code (`muse_pixel.c`). It replaces Meta's Jollybot avatar, which is not covered by the Apache license and is not included here.
-- Live voice calls turned on (`CONFIG_MUSE_REALTIME_VOICE`, which the SDK marks as experimental).
-- Over-the-air updates turned off in this profile.
+- Un perfil de placa para la Waveshare ESP32-S3-LCD-1.54 (pantalla ST7789 de 240×240, 16 MB de flash, 8 MB de PSRAM, USB nativo).
+- Un **avatar original**: dos ojos grandes en cian claro (`#7df0ff`) con un brillo blanco y un resplandor suave, sobre fondo negro puro, dibujados con código original (`muse_pixel.c`). Sustituye al avatar Jollybot de Meta, que no está cubierto por la licencia Apache y no se incluye aquí.
+- Llamadas de voz en directo activadas (`CONFIG_MUSE_REALTIME_VOICE`, que el SDK marca como experimental).
+- Actualizaciones por aire (OTA) desactivadas en este perfil.
 
-The patch is a single commit on top of SDK commit `1cece7c328c8d0f56af1fad9901003b60bbe4ba1`. It also applies on the next commit (`b364dcb6`).
+El parche es un único commit sobre el commit `1cece7c328c8d0f56af1fad9901003b60bbe4ba1` del SDK. También se aplica sobre el siguiente commit (`b364dcb6`).
 
-**Which board.** This is for the **ESP32-S3-LCD-1.54, the version without touch**. Check the model printed on your board: Waveshare also makes the ESP32-S3-Touch-LCD-1.54, which differs in the touch screen and has its own factory firmware ([Waveshare documentation](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54)). This patch has not been tried on the touch version.
+**Qué placa.** Esto es para la **ESP32-S3-LCD-1.54, la versión sin pantalla táctil**. Mira el modelo impreso en tu placa: Waveshare también fabrica la ESP32-S3-Touch-LCD-1.54, que se diferencia en la pantalla táctil y tiene su propio firmware de fábrica ([documentación de Waveshare](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54)). Este parche no se ha probado en la versión táctil.
 
-## Status
+## Estado
 
-| Tested on the real board                                                            | Not tested                      |
-| ----------------------------------------------------------------------------------- | ------------------------------- |
-| Pairing, Wi-Fi, token                                                               | Battery level (not implemented) |
-| Text replies from Muse                                                              | Waking from power-off           |
-| Live voice calls                                                                    | PLUS and PWR keys               |
-| Avatar states                                                                       |                                 |
-| First full install from the single image (erase, write, token, pairing, voice call) |                                 |
+| Probado en la placa real                                                                                       | Sin probar                         |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Emparejamiento, Wi-Fi, token                                                                                   | Nivel de batería (no implementado) |
+| Respuestas de texto de Muse                                                                                    | Despertar tras apagar              |
+| Llamadas de voz en directo                                                                                     | Teclas PLUS y PWR                  |
+| Estados del avatar                                                                                             |                                    |
+| Primera instalación completa desde la imagen única (borrado, escritura, token, emparejamiento, llamada de voz) |                                    |
 
-Reading the battery level is not implemented in this version (the Battery page in the menu is the SDK's battery-life meter).
+Leer el nivel de batería no está implementado en esta versión (la página Battery del menú es el medidor de duración de batería del SDK).
 
-## Downloads
+## Descargas
 
-The firmware files are on the **Releases** page of this repository, not in the repository itself. They were built from the patch with ESP-IDF v6.0.3; the version string inside them is `1.0.0+g575fb7c3`.
+Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Se compilaron a partir del parche con ESP-IDF v6.0.3; la cadena de versión que llevan dentro es `1.0.0+g575fb7c3`.
 
-| File                                    | What it is for                                             |
-| --------------------------------------- | ---------------------------------------------------------- |
-| `muse-gadget-waveshare-lcd154-full.bin` | First install: the whole flash in one file, written at 0x0 |
-| `muse-gadget.bin`                       | Updating: only the app, written at 0x20000                 |
-| `SHA256.txt`                            | Checking the two files above                               |
+| Archivo                                 | Para qué sirve                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `muse-gadget-waveshare-lcd154-full.bin` | Primera instalación: toda la memoria flash en un solo archivo, que se escribe en 0x0 |
+| `muse-gadget.bin`                       | Actualizar: solo la aplicación, que se escribe en 0x20000                            |
+| `SHA256.txt`                            | Para comprobar los dos archivos anteriores                                           |
 
-## Before you start: your own token
+## Antes de empezar: tu propio token
 
-Requires your own Muse account. Muse is not available in every country.
+Necesitas tu propia cuenta de Muse. Muse no está disponible en todos los países.
 
-Every user needs their own SDK token from [gadgets.muse.ai](https://gadgets.muse.ai). It is personal: never share it, never commit it, never paste it in an issue.
+Cada usuario necesita su propio token del SDK, que se obtiene en [gadgets.muse.ai](https://gadgets.muse.ai). Es personal: no lo compartas nunca, no lo subas nunca a un repositorio y no lo pegues nunca en una incidencia (issue).
 
-The order matters: the token is sent to the board **after** the firmware is flashed.
+El orden importa: el token se envía a la placa **después** de grabar el firmware.
 
-1. Flash the firmware (see [Flash](#flash)).
-2. Open [gadgets.muse.ai/install](https://gadgets.muse.ai/install) in Chrome or Edge on a desktop computer (the SDK's web installer asks for one of them; the author used Chrome) and use **"Send token to gadget"**.
-3. Pair the board from the Muse app. Turn on the community devices option in the app if you don't see the gadget.
+1. Graba el firmware (consulta [Grabar](#grabar)).
+2. Abre [gadgets.muse.ai/install](https://gadgets.muse.ai/install) en Chrome o Edge en un ordenador de escritorio (el instalador web del SDK pide uno de los dos; el autor usó Chrome) y usa **"Send token to gadget"**.
+3. Empareja la placa desde la app de Muse. Activa en la app la opción "community devices" (dispositivos de la comunidad) si no ves el gadget.
 
-- **Never press "Connect & install"** on that page: it flashes Meta's default firmware and overwrites this one.
-- If your token is already on the website, you don't need to generate another one: send the same token to the board again after every full erase.
+- **No pulses nunca "Connect & install"** en esa página: graba el firmware predeterminado de Meta y sobrescribe este.
+- Si tu token ya está en la web, no hace falta generar otro: vuelve a enviar el mismo token a la placa después de cada borrado completo.
 
-## What the patch changes
+## Qué cambia el parche
 
 <details>
-<summary>Files the patch adds and changes</summary>
+<summary>Archivos que el parche añade y cambia</summary>
 
-Three new files:
+Tres archivos nuevos:
 
 - `esp32/components/muse/boards/board_waveshare_s3_lcd154.c`
 - `esp32/devices/sdkconfig.muse-waveshare-s3-lcd154`
 - `esp32/components/muse/avatar/muse_pixel.c`
 
-Six files from Meta's SDK, with the change notices Apache-2.0 requires:
+Seis archivos del SDK de Meta, con los avisos de cambio que exige Apache-2.0:
 
 `Kconfig`, `CMakeLists.txt`, `idf_component.yml`, `board.sh`, `ports.py`, `avatar.py`.
 
-The SDK's build uses `muse_pixel.c` instead of its default avatar (the Jollybot) whenever the file exists. So **every board with the Muse UI that you build from this tree** gets the eyes, not only this one. To get the Jollybot back, delete `esp32/components/muse/avatar/muse_pixel.c` and build again.
+La compilación del SDK usa `muse_pixel.c` en lugar de su avatar predeterminado (el Jollybot) siempre que ese archivo existe. Por eso **cualquier placa con la interfaz de Muse que compiles desde este árbol** tendrá los ojos, no solo esta. Para recuperar el Jollybot, borra `esp32/components/muse/avatar/muse_pixel.c` y vuelve a compilar.
 
 </details>
 
-## Build
+## Compilar
 
 <details>
-<summary>Build it yourself (ESP-IDF v6.0.3)</summary>
+<summary>Compilarlo tú mismo (ESP-IDF v6.0.3)</summary>
 
-Needs ESP-IDF v6.0.3.
+Necesita ESP-IDF v6.0.3.
 
 ```
 git clone https://github.com/meta/muse-gadget-sdk
@@ -130,37 +132,37 @@ git checkout 1cece7c328c8d0f56af1fad9901003b60bbe4ba1
 git am /path/to/ojos-waveshare-lcd154.patch
 ```
 
-Then, from an ESP-IDF v6.0.3 terminal (PowerShell or CMD):
+Después, desde una terminal de ESP-IDF v6.0.3 (PowerShell o CMD):
 
 ```
 cd esp32
 idf.py -B build-muse-lcd154 "-DIDF_TARGET=esp32s3" "-DSDKCONFIG=build-muse-lcd154/sdkconfig" "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-waveshare-s3-lcd154" build
 ```
 
-The build leaves these loose files in `build-muse-lcd154`: `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin` and `muse-gadget.bin` (the app).
+La compilación deja estos archivos sueltos en `build-muse-lcd154`: `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin` y `muse-gadget.bin` (la aplicación).
 
-For a first install you can join them into a single image to write at 0x0. From inside `build-muse-lcd154`:
+Para una primera instalación puedes unirlos en una sola imagen que se escribe en 0x0. Desde dentro de `build-muse-lcd154`:
 
 ```
 python -m esptool --chip esp32s3 merge-bin --flash-mode dio --flash-size 16MB --flash-freq 80m -o muse-gadget-waveshare-lcd154-full.bin 0x0 bootloader/bootloader.bin 0x10000 partition_table/partition-table.bin 0x1d000 ota_data_initial.bin 0x20000 muse-gadget.bin
 ```
 
-The published files already include this image, made this way.
+Los archivos publicados ya incluyen esta imagen, hecha de esta manera.
 
 </details>
 
-## Flash
+## Grabar
 
-Connect only this board, over its native USB port.
+Conecta solo esta placa, por su puerto USB nativo.
 
-You need esptool: `pip install esptool` (it needs Python 3.10 or newer; see [Espressif's installation guide](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html)). The commands below were tested with esptool 5.7.0.
+Necesitas esptool: `pip install esptool` (requiere Python 3.10 o superior; consulta la [guía de instalación de Espressif](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/installation.html)). Los comandos de abajo se probaron con esptool 5.7.0.
 
-Run the commands from the folder that holds the file, or use the full path to it.
+Ejecuta los comandos desde la carpeta que contiene el archivo, o usa la ruta completa hasta él.
 
-Before erasing, check the files against `SHA256.txt`.
+Antes de borrar, comprueba los archivos con `SHA256.txt`.
 
 <details>
-<summary>Checksum commands for Linux, macOS and Windows</summary>
+<summary>Comandos de comprobación para Linux, macOS y Windows</summary>
 
 Linux:
 
@@ -180,89 +182,91 @@ Windows (PowerShell):
 Get-Content SHA256.txt | ForEach-Object { $h,$f = $_ -split ' \*'; if ((Get-FileHash -Algorithm SHA256 $f).Hash -eq $h) { "$f OK" } else { "$f FAILED" } }
 ```
 
-Windows (CMD): `certutil -hashfile muse-gadget-waveshare-lcd154-full.bin SHA256`, and compare the result with that file's line in `SHA256.txt`.
+Windows (CMD): `certutil -hashfile muse-gadget-waveshare-lcd154-full.bin SHA256`, y compara el resultado con la línea de ese archivo en `SHA256.txt`.
 
 </details>
 
-**First install:** one file, `muse-gadget-waveshare-lcd154-full.bin`, written at 0x0. It joins the bootloader, the partition table, the ota data and the app. **This erases the whole flash, so it deletes your Wi-Fi and your pairing.**
+**Primera instalación:** un solo archivo, `muse-gadget-waveshare-lcd154-full.bin`, que se escribe en 0x0. Une el bootloader, la tabla de particiones, los datos ota y la aplicación. **Esto borra toda la memoria flash, así que elimina tu Wi-Fi y tu emparejamiento.**
 
 ```
 python -m esptool --chip esp32s3 -p COMx erase-flash
 python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after no-reset write-flash --flash-mode dio --flash-size keep --flash-freq 80m 0x0 muse-gadget-waveshare-lcd154-full.bin
 ```
 
-`erase-flash` restarts the board for an instant with an empty flash. That is normal.
+`erase-flash` reinicia la placa un instante con la memoria flash vacía. Es normal.
 
-While writing, esptool may print `SHA digest in image updated`. That is normal if this check ends with `Verification successful (digest matched)`:
+Mientras escribe, esptool puede mostrar `SHA digest in image updated`. Es normal si esta comprobación termina con `Verification successful (digest matched)`:
 
 ```
 python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after no-reset verify-flash 0x0 muse-gadget-waveshare-lcd154-full.bin
 ```
 
-**Update:** only the app, `muse-gadget.bin`, at 0x20000. It keeps your Wi-Fi, token and pairing. Do not erase the flash for an update.
+**Actualización:** solo la aplicación, `muse-gadget.bin`, en 0x20000. Conserva tu Wi-Fi, tu token y tu emparejamiento. No borres la memoria flash para actualizar.
 
 ```
 python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after no-reset write-flash --flash-mode dio --flash-size keep --flash-freq 80m 0x20000 muse-gadget.bin
 ```
 
-With `--after no-reset` the board stays stopped when the write ends: press RESET or reconnect the USB cable to start it.
+Con `--after no-reset` la placa se queda parada cuando termina la escritura: pulsa RESET o vuelve a conectar el cable USB para arrancarla.
 
-A browser tool such as [esptool-js](https://espressif.github.io/esptool-js/) (Chrome, not Safari) should also work, with the single file at 0x0. The author has not tested it.
+Una herramienta de navegador como [esptool-js](https://espressif.github.io/esptool-js/) (Chrome, no Safari) también debería funcionar, con el archivo único en 0x0. El autor no la ha probado.
 
 <details>
-<summary>If esptool cannot connect</summary>
+<summary>Si esptool no consigue conectar</summary>
 
-- Check the port. On Windows, open Device Manager, unplug the board and plug it back in: the COM port that disappears and comes back is the board's. On Linux, run `ls /dev/tty*` with the board unplugged and again plugged in; on macOS, do the same with `ls /dev/cu.*`. The new entry is the port to use instead of `COMx` ([Espressif's serial connection guide](https://docs.espressif.com/projects/esp-idf/en/v6.0.3/esp32s3/get-started/establish-serial-connection.html)).
-- Enter download mode by hand: Waveshare's documentation says to hold down BOOT and power cycle the board ([Waveshare firmware flashing page](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54/Firmware-Flashing)).
+- Comprueba el puerto. En Windows, abre el Administrador de dispositivos, desconecta la placa y vuelve a conectarla: el puerto COM que desaparece y vuelve es el de la placa. En Linux, ejecuta `ls /dev/tty*` con la placa desconectada y otra vez con ella conectada; en macOS, haz lo mismo con `ls /dev/cu.*`. La entrada nueva es el puerto que debes usar en lugar de `COMx` ([guía de conexión serie de Espressif](https://docs.espressif.com/projects/esp-idf/en/v6.0.3/esp32s3/get-started/establish-serial-connection.html)).
+- Entra a mano en el modo de descarga: la documentación de Waveshare dice que hay que mantener pulsado BOOT y reiniciar la alimentación de la placa ([página de Waveshare sobre grabar el firmware](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54/Firmware-Flashing)).
 
 </details>
 
-## Using it
+## Uso
 
-| Action          | Result                           |
-| --------------- | -------------------------------- |
-| One tap on BOOT | Starts or ends a live voice call |
-| Hold BOOT       | Records a voice note             |
+| Acción                | Resultado                                      |
+| --------------------- | ---------------------------------------------- |
+| Una pulsación en BOOT | Inicia o termina una llamada de voz en directo |
+| Mantener pulsado BOOT | Graba una nota de voz                          |
 
-While Muse is talking, the microphone is closed (no echo cancellation).
+Mientras Muse habla, el micrófono está cerrado (no hay cancelación de eco).
 
-## The screen
+## La pantalla
 
 <p align="center">
-  <img src="docs/images/waveshare-muse-front.jpg" alt="Front view of the board in a white case: the screen shows the two eyes, the word Ready at the top and Call ended at the bottom" width="640">
+  <img src="docs/images/waveshare-muse-front.jpg" alt="Vista frontal de la placa en una carcasa blanca: la pantalla muestra los dos ojos, la palabra Ready arriba y Call ended abajo" width="640">
 </p>
 
-Front view of the 240×240 screen with the avatar. The text at the top reads "Ready" and the caption at the bottom reads "Call ended".
+Vista frontal de la pantalla de 240×240 con el avatar. El texto de arriba dice "Ready" y el pie de abajo dice "Call ended".
 
-## What the eyes mean
+## Qué significan los ojos
 
-The avatar is two eyes on a black background. Their shape, colour and movement show what the board is doing.
+El avatar son dos ojos sobre fondo negro. Su forma, su color y su movimiento muestran lo que está haciendo la placa.
 
-![The eyes in nine states: idle, listening, thinking, working, speaking, error, asleep, powering off and happy](docs/images/eyes-states.svg)
+![Los ojos en nueve estados: idle, listening, thinking, working, speaking, error, asleep, powering off y happy](docs/images/eyes-states.svg)
 
-The picture freezes each pose at one moment; on the screen the eyes move between poses, blink and look around. The colours are the ones in `muse_pixel.c`: cyan `#7df0ff`, dim teal `#4fa9bd` (asleep and powering off) and red `#ff6b6b`.
+La imagen congela cada pose en un instante; en la pantalla los ojos se mueven de una pose a otra, parpadean y miran a su alrededor. Los colores son los de `muse_pixel.c`: cian `#7df0ff`, verde azulado tenue `#4fa9bd` (dormido y apagándose) y rojo `#ff6b6b`.
 
-| State | What you see | When it appears |
+| Estado | Qué se ve | Cuándo aparece |
 |---|---|---|
-| Idle | Tall cyan eyes that blink every few seconds. After about 4 seconds in this state the gaze starts to wander. | Nothing is going on, or a live call is ready and waiting for you. |
-| Asleep | Two thin, dim lines that drift slightly up and down. | After 45 seconds of idle, and during the first 0.9 seconds of the boot state. |
-| Listening | Wider, rounder eyes. The glow and the height follow your voice. | While you hold BOOT to record a voice note, and while a live call is listening to you. |
-| Thinking | The eyes look up to one side, then the other, one eye narrower than the other. | After you finish speaking, while Muse prepares its reply. |
-| Working | Half-lidded eyes that scan from side to side. | In a live call, when nothing is playing and Muse still has work open. |
-| Speaking | Soft squares that bounce and stretch with the voice. | While Muse's reply audio plays. |
-| Error | Two red crosses, shaking for the first 0.6 seconds. | For example when the audio does not start (the screen says "Audio didn't start"). |
-| Powering off | The eyes close, shrink to two dots and dim. | When the board powers off (the caption says "Goodbye!"). |
-| Happy | Two cyan arcs (^ ^) that hop. | Briefly, at the end of a voice-note turn, once Muse's reply is done. The SDK's interface also plays it when the screen is tapped; this board has no touch screen. |
+| Reposo (Idle) | Ojos cian altos que parpadean cada pocos segundos. Tras unos 4 segundos en este estado, la mirada empieza a vagar. | No pasa nada, o hay una llamada en directo lista y esperándote. |
+| Dormido (Asleep) | Dos líneas finas y tenues que suben y bajan ligeramente. | Tras 45 segundos de reposo, y durante los primeros 0,9 segundos del estado de arranque. |
+| Escuchando (Listening) | Ojos más anchos y más redondeados. El resplandor y la altura siguen a tu voz. | Mientras mantienes pulsado BOOT para grabar una nota de voz, y mientras una llamada en directo te escucha. |
+| Pensando (Thinking) | Los ojos miran hacia arriba a un lado y luego al otro, uno más estrecho que el otro. | Después de que termines de hablar, mientras Muse prepara su respuesta. |
+| Trabajando (Working) | Ojos entrecerrados que recorren la pantalla de un lado a otro. | En una llamada en directo, cuando no suena nada y Muse todavía tiene trabajo abierto. |
+| Hablando (Speaking) | Cuadrados suaves que rebotan y se estiran con la voz. | Mientras suena el audio de la respuesta de Muse. |
+| Error | Dos cruces rojas, que tiemblan durante los primeros 0,6 segundos. | Por ejemplo, cuando el audio no arranca (la pantalla dice "Audio didn't start"). |
+| Apagándose (Powering off) | Los ojos se cierran, se reducen a dos puntos y se atenúan. | Cuando la placa se apaga (el texto dice "Goodbye!"). |
+| Contento (Happy) | Dos arcos cian (^ ^) que dan un saltito. | Brevemente, al final de un turno de nota de voz, cuando Muse ha terminado su respuesta. La interfaz del SDK también lo reproduce al tocar la pantalla; esta placa no tiene pantalla táctil. |
 
-## Things to know
+## Cosas que conviene saber
 
-- Pairing, Wi-Fi and chat all go through Meta's servers. If the board shows "Can't reach Muse" and the app works, send Muse a message from the app: the virtual machine may have been asleep.
-- Logs contain your Wi-Fi name and your VM id. Remove them before posting anywhere.
-- Holding the board button for 5 seconds erases the pairing and the saved Wi-Fi.
-- While "community devices" is on in the Muse app, a paired gadget has full access to your Muse agent. Only pair firmware you built or trust.
+- El emparejamiento, el Wi-Fi y el chat pasan todos por los servidores de Meta. Si la placa muestra "Can't reach Muse" y la app funciona, envía un mensaje a Muse desde la app: puede que la máquina virtual estuviera dormida.
+- Los registros (logs) contienen el nombre de tu Wi-Fi y el id de tu máquina virtual (VM). Bórralos antes de publicarlos en cualquier sitio.
+- Mantener pulsado el botón de la placa durante 5 segundos borra el emparejamiento y el Wi-Fi guardado.
+- Mientras "community devices" esté activado en la app de Muse, un gadget emparejado tiene acceso completo a tu agente de Muse. Empareja solo firmware que hayas compilado tú o en el que confíes.
 
-## License
+## Licencia
 
-The code added here is **Apache-2.0** (see [LICENSE](LICENSE)). The SDK is Apache-2.0 too, except Meta's Jollybot avatar, which is not included. The firmware binaries bundle third-party components: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` folder.
+El código añadido aquí es **Apache-2.0** (consulta [LICENSE](LICENSE)). El SDK también es Apache-2.0, salvo el avatar Jollybot de Meta, que no se incluye. Los binarios del firmware incluyen componentes de terceros: consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y la carpeta `licenses/`.
 
-No support is offered. Use at your own risk.
+No se ofrece soporte. Úsalo bajo tu propia responsabilidad.
+
+(Original en inglés: *The code added here is **Apache-2.0** (see [LICENSE](LICENSE)). The SDK is Apache-2.0 too, except Meta's Jollybot avatar, which is not included. The firmware binaries bundle third-party components: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` folder. No support is offered. Use at your own risk.*)
