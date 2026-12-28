@@ -10,6 +10,8 @@ Leer en español: [README.md](README.md)
 
 Unofficial community patch that lets the **Waveshare ESP32-S3-LCD-1.54** (non-touch version) run [Muse Gadgets](https://github.com/meta/muse-gadget-sdk), Meta's open-source SDK for connecting your own hardware to Muse.
 
+Video (Spanish): [Muse de Meta en una placa de 16 $: Waveshare ESP32-S3 por dentro y paso a paso](https://www.youtube.com/watch?v=rJ5ytd2dvpA)
+
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Board: Waveshare ESP32-S3-LCD-1.54](https://img.shields.io/badge/board-Waveshare%20ESP32--S3--LCD--1.54-informational)
 ![ESP-IDF v6.0.3](https://img.shields.io/badge/ESP--IDF-v6.0.3-red)
@@ -30,7 +32,9 @@ Unofficial community patch that lets the **Waveshare ESP32-S3-LCD-1.54** (non-to
 - [Before you start: your own token](#before-you-start-your-own-token)
 - [What the patch changes](#what-the-patch-changes)
 - [Build](#build)
-- [Flash](#flash)
+- [Flash the image](#flash-the-image)
+  - [Option A: from the browser (esptool-js)](#option-a-from-the-browser-esptool-js)
+  - [Option B: from the terminal (esptool)](#option-b-from-the-terminal-esptool)
 - [Using it](#using-it)
 - [The screen](#the-screen)
 - [What the eyes mean](#what-the-eyes-mean)
@@ -43,7 +47,7 @@ You need your own Muse account and your own SDK token ([details](#before-you-sta
 
 1. Check that your board is the **ESP32-S3-LCD-1.54, the version without touch** ([Which board](#what-this-is)).
 2. Download the firmware files from the **Releases** page of this repository ([Downloads](#downloads)).
-3. Flash the board: first install with `muse-gadget-waveshare-lcd154-full.bin` at 0x0. This erases the whole flash ([Flash](#flash)).
+3. Flash the board: first install with `muse-gadget-waveshare-lcd154-full.bin` at 0x0. This erases the whole flash ([Flash the image](#flash-the-image)).
 4. Open [gadgets.muse.ai/install](https://gadgets.muse.ai/install) and use **"Send token to gadget"**. Never press "Connect & install" ([your own token](#before-you-start-your-own-token)).
 5. Pair the board from the Muse app ([your own token](#before-you-start-your-own-token)).
 
@@ -90,7 +94,7 @@ Every user needs their own SDK token from [gadgets.muse.ai](https://gadgets.muse
 
 The order matters: the token is sent to the board **after** the firmware is flashed.
 
-1. Flash the firmware (see [Flash](#flash)).
+1. Flash the firmware (see [Flash the image](#flash-the-image)).
 2. Open [gadgets.muse.ai/install](https://gadgets.muse.ai/install) in Chrome or Edge on a desktop computer (the SDK's web installer asks for one of them; the author used Chrome) and use **"Send token to gadget"**.
 3. Pair the board from the Muse app. Turn on the community devices option in the app if you don't see the gadget.
 
@@ -149,7 +153,29 @@ The published files already include this image, made this way.
 
 </details>
 
-## Flash
+## Flash the image
+
+[Download muse-gadget-waveshare-lcd154-full.bin from the latest release](https://github.com/latiddo/muse-gadget-waveshare-lcd154/releases/latest).
+
+### Option A: from the browser (esptool-js)
+
+For the first install, with nothing to install. **Tested with esptool-js in Chrome.**
+
+1. Open [esptool-js](https://espressif.github.io/esptool-js/) in Chrome (not Safari).
+2. Connect only the Waveshare, over its native USB port.
+3. Press **Connect** and pick the board's port.
+4. In **Baudrate**, choose **460800**.
+5. Tick the **Erase all** checkbox in the Program section, before pressing Program: it erases the flash and writes in the same action. **This deletes your Wi-Fi and your pairing.**
+6. In **Flash Address**, enter `0x0`.
+7. Choose the file `muse-gadget-waveshare-lcd154-full.bin`.
+8. Press **Program** and wait for it to finish.
+9. Press **Disconnect** and unplug and replug the USB cable so the board starts.
+
+**Close the esptool-js tab before sending the token** from [gadgets.muse.ai/install](https://gadgets.muse.ai/install): while it is open, it may keep the serial port busy.
+
+To check the files against `SHA256.txt` before erasing, see the commands in option B.
+
+### Option B: from the terminal (esptool)
 
 Connect only this board, over its native USB port.
 
@@ -206,8 +232,6 @@ python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --afte
 ```
 
 With `--after no-reset` the board stays stopped when the write ends: press RESET or reconnect the USB cable to start it.
-
-A browser tool such as [esptool-js](https://espressif.github.io/esptool-js/) (Chrome, not Safari) should also work, with the single file at 0x0. The author has not tested it.
 
 <details>
 <summary>If esptool cannot connect</summary>

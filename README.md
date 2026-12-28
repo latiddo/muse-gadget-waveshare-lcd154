@@ -10,6 +10,8 @@ Read in English: [README.en.md](README.en.md)
 
 Parche comunitario no oficial que permite usar la **Waveshare ESP32-S3-LCD-1.54** (versión sin pantalla táctil) con [Muse Gadgets](https://github.com/meta/muse-gadget-sdk), el SDK de código abierto de Meta para conectar tu propio hardware a Muse.
 
+Vídeo: [Muse de Meta en una placa de 16 $: Waveshare ESP32-S3 por dentro y paso a paso](https://www.youtube.com/watch?v=rJ5ytd2dvpA)
+
 ![Licencia: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Placa: Waveshare ESP32-S3-LCD-1.54](https://img.shields.io/badge/board-Waveshare%20ESP32--S3--LCD--1.54-informational)
 ![ESP-IDF v6.0.3](https://img.shields.io/badge/ESP--IDF-v6.0.3-red)
@@ -32,7 +34,9 @@ Parche comunitario no oficial que permite usar la **Waveshare ESP32-S3-LCD-1.54*
 - [Antes de empezar: tu propio token](#antes-de-empezar-tu-propio-token)
 - [Qué cambia el parche](#qué-cambia-el-parche)
 - [Compilar](#compilar)
-- [Grabar](#grabar)
+- [Grabar la imagen en la placa](#grabar-la-imagen-en-la-placa)
+  - [Opción A: desde el navegador (esptool-js)](#opción-a-desde-el-navegador-esptool-js)
+  - [Opción B: desde la terminal (esptool)](#opción-b-desde-la-terminal-esptool)
 - [Uso](#uso)
 - [La pantalla](#la-pantalla)
 - [Qué significan los ojos](#qué-significan-los-ojos)
@@ -45,7 +49,7 @@ Necesitas tu propia cuenta de Muse y tu propio token del SDK ([detalles](#antes-
 
 1. Comprueba que tu placa es la **ESP32-S3-LCD-1.54, la versión sin pantalla táctil** ([Qué placa](#qué-es-esto)).
 2. Descarga los archivos del firmware desde la página de **Releases** de este repositorio ([Descargas](#descargas)).
-3. Graba la placa: primera instalación con `muse-gadget-waveshare-lcd154-full.bin` en 0x0. Esto borra toda la memoria flash ([Grabar](#grabar)).
+3. Graba la placa: primera instalación con `muse-gadget-waveshare-lcd154-full.bin` en 0x0. Esto borra toda la memoria flash ([Grabar la imagen en la placa](#grabar-la-imagen-en-la-placa)).
 4. Abre [gadgets.muse.ai/install](https://gadgets.muse.ai/install) y usa **"Send token to gadget"**. No pulses nunca "Connect & install" ([tu propio token](#antes-de-empezar-tu-propio-token)).
 5. Empareja la placa desde la app de Muse ([tu propio token](#antes-de-empezar-tu-propio-token)).
 
@@ -92,7 +96,7 @@ Cada usuario necesita su propio token del SDK, que se obtiene en [gadgets.muse.a
 
 El orden importa: el token se envía a la placa **después** de grabar el firmware.
 
-1. Graba el firmware (consulta [Grabar](#grabar)).
+1. Graba el firmware (consulta [Grabar la imagen en la placa](#grabar-la-imagen-en-la-placa)).
 2. Abre [gadgets.muse.ai/install](https://gadgets.muse.ai/install) en Chrome o Edge en un ordenador de escritorio (el instalador web del SDK pide uno de los dos; el autor usó Chrome) y usa **"Send token to gadget"**.
 3. Empareja la placa desde la app de Muse. Activa en la app la opción "community devices" (dispositivos de la comunidad) si no ves el gadget.
 
@@ -151,7 +155,29 @@ Los archivos publicados ya incluyen esta imagen, hecha de esta manera.
 
 </details>
 
-## Grabar
+## Grabar la imagen en la placa
+
+[Descarga muse-gadget-waveshare-lcd154-full.bin desde la última release](https://github.com/latiddo/muse-gadget-waveshare-lcd154/releases/latest).
+
+### Opción A: desde el navegador (esptool-js)
+
+Para la primera instalación, sin instalar nada. **Probado con esptool-js en Chrome.**
+
+1. Abre [esptool-js](https://espressif.github.io/esptool-js/) en Chrome (no en Safari).
+2. Conecta solo la Waveshare, por su puerto USB nativo.
+3. Pulsa **Connect** y elige el puerto de la placa.
+4. En **Baudrate**, elige **460800**.
+5. Marca la casilla **Erase all** de la sección Program, antes de pulsar Program: borra la memoria flash y graba en la misma acción. **Esto elimina tu Wi-Fi y tu emparejamiento.**
+6. En **Flash Address**, pon `0x0`.
+7. Elige el archivo `muse-gadget-waveshare-lcd154-full.bin`.
+8. Pulsa **Program** y espera a que termine.
+9. Pulsa **Disconnect** y vuelve a conectar el cable USB para que la placa arranque.
+
+**Cierra la pestaña de esptool-js antes de enviar el token** desde [gadgets.muse.ai/install](https://gadgets.muse.ai/install): mientras esté abierta, puede mantener ocupado el puerto serie.
+
+Para comprobar los archivos con `SHA256.txt` antes de borrar, mira los comandos de la opción B.
+
+### Opción B: desde la terminal (esptool)
 
 Conecta solo esta placa, por su puerto USB nativo.
 
@@ -208,8 +234,6 @@ python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --afte
 ```
 
 Con `--after no-reset` la placa se queda parada cuando termina la escritura: pulsa RESET o vuelve a conectar el cable USB para arrancarla.
-
-Una herramienta de navegador como [esptool-js](https://espressif.github.io/esptool-js/) (Chrome, no Safari) también debería funcionar, con el archivo único en 0x0. El autor no la ha probado.
 
 <details>
 <summary>Si esptool no consigue conectar</summary>
