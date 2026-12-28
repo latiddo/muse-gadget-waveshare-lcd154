@@ -1,4 +1,4 @@
-From b63dfcad77dafe234caa4fea2131b9f1c81338c4 Mon Sep 17 00:00:00 2001
+From 260d4dc4f3a2454e1ecc0fc74ef2d42793f9a691 Mon Sep 17 00:00:00 2001
 From: rvivenzio <115419896+rvivenzio@users.noreply.github.com>
 Date: Thu, 17 Dec 2026 22:24:09 +0100
 Subject: [PATCH] esp32: add the Waveshare ESP32-S3-LCD-1.54 (no touch) board,
@@ -9,8 +9,9 @@ without touch: ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM), a 1.54" 240x240
 ST7789 LCD, ES8311 and ES7210 audio, and the BOOT, PLUS and PWR keys.
 
 - components/muse/boards/board_waveshare_s3_lcd154.c: the profile, adapted
-  from board_vn_s3_183.c. Every pin cites Waveshare's schematic and pinout
-  table, and xiaozhi-esp32 (MIT) for the same board.
+  from board_vn_s3_183.c (the structure of the file, the panel setup, the
+  keys, the audio and the power-off). Every pin cites Waveshare's schematic
+  and pinout table, and xiaozhi-esp32 (MIT) for the same board.
 - devices/sdkconfig.muse-waveshare-s3-lcd154: its overlay. Live voice calls
   (CONFIG_MUSE_REALTIME_VOICE) are on and OTA updates are off.
 - Kconfig, CMakeLists.txt and idf_component.yml: the board option, its
@@ -26,17 +27,18 @@ calls. Battery operation, wake from power-off and the PLUS and PWR keys have
 not been checked.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 ---
  esp32/components/muse/CMakeLists.txt          |   4 +
  esp32/components/muse/Kconfig                 |   6 +
  esp32/components/muse/avatar/muse_pixel.c     | 435 ++++++++++++++++++
- .../muse/boards/board_waveshare_s3_lcd154.c   | 364 +++++++++++++++
+ .../muse/boards/board_waveshare_s3_lcd154.c   | 367 +++++++++++++++
  esp32/components/muse/idf_component.yml       |   4 +-
  .../sdkconfig.muse-waveshare-s3-lcd154        |  54 +++
  esp32/tools/muse/avatar.py                    |   5 +-
  esp32/tools/muse/board.sh                     |   7 +-
  esp32/tools/muse/ports.py                     |   5 +-
- 9 files changed, 879 insertions(+), 5 deletions(-)
+ 9 files changed, 882 insertions(+), 5 deletions(-)
  create mode 100644 esp32/components/muse/avatar/muse_pixel.c
  create mode 100644 esp32/components/muse/boards/board_waveshare_s3_lcd154.c
  create mode 100644 esp32/devices/sdkconfig.muse-waveshare-s3-lcd154
@@ -537,10 +539,10 @@ index 00000000..e284ab01
 +}
 diff --git a/esp32/components/muse/boards/board_waveshare_s3_lcd154.c b/esp32/components/muse/boards/board_waveshare_s3_lcd154.c
 new file mode 100644
-index 00000000..a6692290
+index 00000000..cd9378de
 --- /dev/null
 +++ b/esp32/components/muse/boards/board_waveshare_s3_lcd154.c
-@@ -0,0 +1,364 @@
+@@ -0,0 +1,367 @@
 +/*
 + * Copyright (c) Meta Platforms, Inc. and affiliates.
 + *
@@ -556,7 +558,10 @@ index 00000000..a6692290
 + * See the License for the specific language governing permissions and
 + * limitations under the License.
 + *
-+ * Adapted from board_vn_s3_183.c for the Waveshare ESP32-S3-LCD-1.54.
++ * Modifications Copyright (c) 2026 muse-gadget-waveshare-lcd154 contributors.
++ * Modified in 2026 by the muse-gadget-waveshare-lcd154 contributors: adapted
++ * from board_vn_s3_183.c (the structure of the file, the panel setup, the keys,
++ * the audio and the power-off) for the Waveshare ESP32-S3-LCD-1.54.
 + */
 +
 +/*

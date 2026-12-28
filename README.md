@@ -80,7 +80,7 @@ Leer el nivel de batería no está implementado en esta versión (la página Bat
 
 ## Descargas
 
-Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Se compilaron a partir del parche con ESP-IDF v6.0.3; la cadena de versión que llevan dentro es `1.0.0+g575fb7c3`.
+Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Se compilaron a partir del parche con ESP-IDF v6.0.3; la cadena de versión que llevan dentro es `1.0.0+g260d4dc4`.
 
 | Archivo                                 | Para qué sirve                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------ |

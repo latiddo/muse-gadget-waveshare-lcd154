@@ -78,7 +78,7 @@ Reading the battery level is not implemented in this version (the Battery page i
 
 ## Downloads
 
-The firmware files are on the **Releases** page of this repository, not in the repository itself. They were built from the patch with ESP-IDF v6.0.3; the version string inside them is `1.0.0+g575fb7c3`.
+The firmware files are on the **Releases** page of this repository, not in the repository itself. They were built from the patch with ESP-IDF v6.0.3; the version string inside them is `1.0.0+g260d4dc4`.
 
 | File                                    | What it is for                                             |
 | --------------------------------------- | ---------------------------------------------------------- |

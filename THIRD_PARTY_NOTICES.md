@@ -13,7 +13,7 @@ to carry the copyright notice and licence text with it. Where it says
 "courtesy", the licence does not require it.
 
 The list covers what the linker put into `muse-gadget.bin` (version
-1.0.0+g575fb7c3), checked against the build's link map. It was first written for
+1.0.0+g260d4dc4), checked against the build's link map. It was first written for
 an earlier build of the same sources, 1.0.0+g3c4b5dd1; the two link the same
 components and the same objects. Sources in the SDK tree
 that this board does not compile (other boards' panel sequences, CJK, emoji and
@@ -35,9 +35,11 @@ The upstream repository has no `NOTICE` file for this part of the tree (the
 only one is `android/lc3-kotlin/NOTICE`, not built here).
 
 The avatar Meta ships in `esp32/avatar/` (the Jollybot) is **not** in this
-firmware, and the patch does not include it. The eyes (`muse_pixel.c`) and the
-board file (`board_waveshare_s3_lcd154.c`) are original to this port, under
-Apache-2.0 like the rest.
+firmware, and the patch does not include it. The eyes (`muse_pixel.c`) are original
+to this port; the board file (`board_waveshare_s3_lcd154.c`) is adapted from
+the SDK's `board_vn_s3_183.c` (the structure of the file, the panel setup, the
+keys, the audio and the power-off; section 7). Both are under Apache-2.0 like the
+rest.
 
 ## 2. LVGL and what it carries (liblvgl, about 375 KB)
 
@@ -191,9 +193,10 @@ It is in the chip, not in this binary.
 
 ## 7. Where the board file comes from (xiaozhi-esp32)
 
-`board_waveshare_s3_lcd154.c` was written for this port against ESP-IDF's and
-esp_codec_dev's public APIs, in the structure of Meta's `board_vn_s3_183.c`. It
-was compared with `main/boards/waveshare/esp32-s3-touch-lcd-1.54/` and
+`board_waveshare_s3_lcd154.c` is adapted from Meta's `board_vn_s3_183.c` (the
+structure of the file, the panel setup, the keys, the audio and the power-off), a file of
+the Muse Gadget SDK under Apache-2.0, and uses ESP-IDF's and esp_codec_dev's
+public APIs. It was compared with `main/boards/waveshare/esp32-s3-touch-lcd-1.54/` and
 `main/audio/codecs/box_audio_codec.cc` in
 [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32). **No code is copied.**
 xiaozhi's board is a C++ class around its own `WifiBoard`, `LcdDisplay` and
