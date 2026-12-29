@@ -13,9 +13,11 @@ to carry the copyright notice and licence text with it. Where it says
 "courtesy", the licence does not require it.
 
 The list covers what the linker put into `muse-gadget.bin` (version
-1.0.0+g260d4dc4), checked against the build's link map. It was first written for
-an earlier build of the same sources, 1.0.0+g3c4b5dd1; the two link the same
-components and the same objects. Sources in the SDK tree
+1.0.0+gf8c3269c, which adds the battery reading over 1.0.0+g260d4dc4), checked
+against the build's link map, including the new `esp_adc` objects the battery
+reading pulls in (section 6). It was first written for an earlier build of the
+same sources, 1.0.0+g3c4b5dd1; apart from the battery reading, the three link
+the same components and the same objects. Sources in the SDK tree
 that this board does not compile (other boards' panel sequences, CJK, emoji and
 Twemoji, Noto Sans SC, Opus, WebP, FreeType, `pixel_font.c`, the Material
 Icons header `muse_icons_gen.h`, the e-ink fonts) are not in the binary and are
@@ -38,8 +40,8 @@ The avatar Meta ships in `esp32/avatar/` (the Jollybot) is **not** in this
 firmware, and the patch does not include it. The eyes (`muse_pixel.c`) are original
 to this port; the board file (`board_waveshare_s3_lcd154.c`) is adapted from
 the SDK's `board_vn_s3_183.c` (the structure of the file, the panel setup, the
-keys, the audio and the power-off; section 7). Both are under Apache-2.0 like the
-rest.
+keys, the audio, the power-off and the battery reading; section 7). Both are
+under Apache-2.0 like the rest.
 
 ## 2. LVGL and what it carries (liblvgl, about 375 KB)
 
@@ -138,7 +140,12 @@ Text: `Apache-2.0_esp-idf_LICENSE.txt`; the list of third-party code inside it i
 `esp-idf_COPYRIGHT.rst` (the file `docs/en/COPYRIGHT.rst`). Most of what is
 below is inside the ESP-IDF libraries `libesp_*`, `libspi_flash`, `libnvs_flash`,
 `libesp_http_client`, `libespnow`, `libesp-tls`, `libtcp_transport` and similar,
-all Espressif and Apache-2.0.
+all Espressif and Apache-2.0. The battery reading added in this version calls
+`esp_adc`'s `adc_oneshot` and `adc_cali`; checked in this version's link map,
+they pull in `libesp_adc.a` (`adc_oneshot.c.obj`, `adc_cali.c.obj`,
+`adc_cali_curve_fitting.c.obj`, `curve_fitting_coefficients.c.obj`) and
+`libesp_hal_ana_conv.a` (`adc_oneshot_hal.c.obj`), both ESP-IDF's own code
+under the same licence.
 
 | Component | Version | Licence | Origin | Attribution | Text |
 |---|---|---|---|---|---|
@@ -194,19 +201,27 @@ It is in the chip, not in this binary.
 ## 7. Where the board file comes from (xiaozhi-esp32)
 
 `board_waveshare_s3_lcd154.c` is adapted from Meta's `board_vn_s3_183.c` (the
-structure of the file, the panel setup, the keys, the audio and the power-off), a file of
-the Muse Gadget SDK under Apache-2.0, and uses ESP-IDF's and esp_codec_dev's
-public APIs. It was compared with `main/boards/waveshare/esp32-s3-touch-lcd-1.54/` and
-`main/audio/codecs/box_audio_codec.cc` in
+structure of the file, the panel setup, the keys, the audio, the power-off and
+the shape of the battery reading: an ADC channel plus a charger-status GPIO,
+read in `init()` and `read_power()`), a file of the Muse Gadget SDK under
+Apache-2.0, and uses ESP-IDF's and esp_codec_dev's public APIs (for the
+battery: `esp_adc`'s `adc_oneshot` and `adc_cali`). It was compared with
+`main/boards/waveshare/esp32-s3-touch-lcd-1.54/`,
+`main/audio/codecs/box_audio_codec.cc` and `power_manager.h` in
 [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32). **No code is copied.**
-xiaozhi's board is a C++ class around its own `WifiBoard`, `LcdDisplay` and
-`BoxAudioCodec` classes and uses a TDM microphone path with a reference
-channel; this file is plain C, with plain I2S, MIC1 and MIC2, no reference
-channel. What does coincide are hardware facts and settings: the GPIO numbers,
-SPI mode 3, 40 MHz, colour inversion on, and the ES8311 gain voltages
-(`pa_voltage` 5.0, `codec_dac_voltage` 3.3). The ESP-IDF calls appear in the
-order those APIs require. The GPIOs were also checked in Waveshare's schematic
-and pinout table, and the file's header says which source gave which value.
+xiaozhi's board is a C++ class around its own `WifiBoard`, `LcdDisplay`,
+`BoxAudioCodec` and `PowerManager` classes and uses a TDM microphone path with
+a reference channel; this file is plain C, with plain I2S, MIC1 and MIC2, no
+reference channel, and its own battery-reading function, structured like
+`board_vn_s3_183.c`'s rather than copying `PowerManager`'s. What does coincide
+are hardware facts: the GPIO numbers, SPI mode 3, 40 MHz, colour inversion on,
+the ES8311 gain voltages (`pa_voltage` 5.0, `codec_dac_voltage` 3.3), the
+battery's voltage-divider ratio and which level means the charger is active on
+the charge-status pin. The ESP-IDF calls appear in the order those APIs
+require. The GPIOs were also checked in Waveshare's schematic and pinout
+table, and the file's header says which source gave which value. The charger
+chip itself is not named: Waveshare's own documentation does not give a part
+number, so the file calls it "the battery charger" rather than asserting one.
 
 So xiaozhi-esp32 is a **consultation source**, credited in the file header:
 MIT, Copyright (c) 2025 Shenzhen Xinzhi Future Technology Co., Ltd. and Project

@@ -36,6 +36,7 @@ Video (Spanish): [Muse de Meta en una placa de 16 $: Waveshare ESP32-S3 por dent
   - [Option A: from the browser (esptool-js)](#option-a-from-the-browser-esptool-js)
   - [Option B: from the terminal (esptool)](#option-b-from-the-terminal-esptool)
 - [Using it](#using-it)
+- [Battery](#battery)
 - [The screen](#the-screen)
 - [What the eyes mean](#what-the-eyes-mean)
 - [Things to know](#things-to-know)
@@ -66,19 +67,18 @@ The patch is a single commit on top of SDK commit `1cece7c328c8d0f56af1fad990100
 
 ## Status
 
-| Tested on the real board                                                            | Not tested                      |
-| ----------------------------------------------------------------------------------- | ------------------------------- |
-| Pairing, Wi-Fi, token                                                               | Battery level (not implemented) |
-| Text replies from Muse                                                              | Waking from power-off           |
-| Live voice calls                                                                    | PLUS and PWR keys               |
-| Avatar states                                                                       |                                 |
-| First full install from the single image (erase, write, token, pairing, voice call) |                                 |
-
-Reading the battery level is not implemented in this version (the Battery page in the menu is the SDK's battery-life meter).
+| Tested on the real board                                                            | Not tested             |
+| ----------------------------------------------------------------------------------- | ----------------------- |
+| Pairing, Wi-Fi, token                                                               | Waking from power-off   |
+| Text replies from Muse                                                              | PLUS and PWR keys       |
+| Live voice calls                                                                    |                          |
+| Avatar states                                                                       |                          |
+| Battery level (approximate, uncalibrated; [details](#battery))                      |                          |
+| First full install from the single image (erase, write, token, pairing, voice call) |                          |
 
 ## Downloads
 
-The firmware files are on the **Releases** page of this repository, not in the repository itself. They were built from the patch with ESP-IDF v6.0.3; the version string inside them is `1.0.0+g260d4dc4`.
+The firmware files are on the **Releases** page of this repository, not in the repository itself. They were built from the patch with ESP-IDF v6.0.3; the version string inside them is `1.0.0+gf8c3269c`.
 
 | File                                    | What it is for                                             |
 | --------------------------------------- | ---------------------------------------------------------- |
@@ -249,6 +249,12 @@ With `--after no-reset` the board stays stopped when the write ends: press RESET
 | Hold BOOT       | Records a voice note             |
 
 While Muse is talking, the microphone is closed (no echo cancellation).
+
+## Battery
+
+The patch reads the battery: the level by ADC on pin GPIO1 (`BAT_ADC`), pin GPIO2 (`BAT_EN`) which keeps the battery powered, and the charge status on pin GPIO3 (`CHG_STAT`). Those are the same pins [Waveshare's own documentation for this board](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54) gives, in its pinout table.
+
+**This is an approximate, uncalibrated indicator.** The voltage is converted to a percentage with a typical single-cell Li-ion curve (3.0 V empty to 4.2 V full), not measured on this board or this particular cell. The extremes (0% and 100%) and detecting that it is charging are indicative, not an exact measurement. This patch is not an official Waveshare or Meta project.
 
 ## The screen
 

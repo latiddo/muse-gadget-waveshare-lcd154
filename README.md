@@ -38,6 +38,7 @@ Vídeo: [Muse de Meta en una placa de 16 $: Waveshare ESP32-S3 por dentro y paso
   - [Opción A: desde el navegador (esptool-js)](#opción-a-desde-el-navegador-esptool-js)
   - [Opción B: desde la terminal (esptool)](#opción-b-desde-la-terminal-esptool)
 - [Uso](#uso)
+- [Batería](#batería)
 - [La pantalla](#la-pantalla)
 - [Qué significan los ojos](#qué-significan-los-ojos)
 - [Cosas que conviene saber](#cosas-que-conviene-saber)
@@ -68,19 +69,18 @@ El parche es un único commit sobre el commit `1cece7c328c8d0f56af1fad9901003b60
 
 ## Estado
 
-| Probado en la placa real                                                                                       | Sin probar                         |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Emparejamiento, Wi-Fi, token                                                                                   | Nivel de batería (no implementado) |
-| Respuestas de texto de Muse                                                                                    | Despertar tras apagar              |
-| Llamadas de voz en directo                                                                                     | Teclas PLUS y PWR                  |
-| Estados del avatar                                                                                             |                                    |
-| Primera instalación completa desde la imagen única (borrado, escritura, token, emparejamiento, llamada de voz) |                                    |
-
-Leer el nivel de batería no está implementado en esta versión (la página Battery del menú es el medidor de duración de batería del SDK).
+| Probado en la placa real                                                                                       | Sin probar            |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Emparejamiento, Wi-Fi, token                                                                                   | Despertar tras apagar  |
+| Respuestas de texto de Muse                                                                                    | Teclas PLUS y PWR      |
+| Llamadas de voz en directo                                                                                     |                         |
+| Estados del avatar                                                                                             |                         |
+| Nivel de batería (aproximado, sin calibrar; [detalles](#batería))                                             |                         |
+| Primera instalación completa desde la imagen única (borrado, escritura, token, emparejamiento, llamada de voz) |                         |
 
 ## Descargas
 
-Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Se compilaron a partir del parche con ESP-IDF v6.0.3; la cadena de versión que llevan dentro es `1.0.0+g260d4dc4`.
+Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Se compilaron a partir del parche con ESP-IDF v6.0.3; la cadena de versión que llevan dentro es `1.0.0+gf8c3269c`.
 
 | Archivo                                 | Para qué sirve                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -251,6 +251,12 @@ Con `--after no-reset` la placa se queda parada cuando termina la escritura: pul
 | Mantener pulsado BOOT | Graba una nota de voz                          |
 
 Mientras Muse habla, el micrófono está cerrado (no hay cancelación de eco).
+
+## Batería
+
+El parche lee la batería: el nivel por ADC en el pin GPIO1 (`BAT_ADC`), el pin GPIO2 (`BAT_EN`) que mantiene la alimentación de la batería, y el estado de carga por el pin GPIO3 (`CHG_STAT`). Son los mismos pines que indica la [documentación de Waveshare para esta placa](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54), en su tabla de pines.
+
+**Es un indicador aproximado y sin calibrar.** La tensión se convierte a porcentaje con una curva típica de una sola celda de Li-ion (de 3,0 V vacía a 4,2 V llena), no medida en esta placa ni en esta celda en concreto. Los extremos (0 % y 100 %) y la detección de que hay carga son orientativos, no una medida exacta. Este parche no es un proyecto oficial de Waveshare ni de Meta.
 
 ## La pantalla
 
