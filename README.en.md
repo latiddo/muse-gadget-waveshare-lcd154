@@ -75,6 +75,7 @@ The patch is a single commit on top of SDK commit `1cece7c328c8d0f56af1fad990100
 | Live voice calls                                                                    |                          |
 | Avatar states                                                                       |                          |
 | Battery level (approximate, uncalibrated; [details](#battery))                      |                          |
+| Wake word ("Hey Muse")                                                               |                          |
 | First full install from the single image (erase, write, token, pairing, voice call) |                          |
 
 ## Downloads
@@ -260,6 +261,8 @@ Optional: the board works fully without it. It ships **off**, and only turns on 
 **How to use it:** say "Hey Muse" and keep talking **in the same breath**, with no long pause between the word and what you want to say. Listening only starts recording the speech that comes after the word; if it takes too long to arrive, the detection is dropped without sending anything.
 
 **Turning it on:** open the device's menu and pick the wake-word option ("Wake word"). (On boards with a touch screen and the full menu, that same option sits inside Sound: Sound > Wake word.) The serial command `>wake.on` also exists, but it is only a development option for testing over a terminal, not the normal way to turn it on.
+
+**Microphone gain.** The firmware ships with 30 dB of gain by default. If "Hey Muse" isn't detected well, raise it from the device's menu (Settings → microphone gain); 36 dB worked well in testing.
 
 **Battery warning.** While listening is on, the microphone and codecs stay powered: this board doesn't rest them when its screen sleeps, so battery life is much shorter with the wake word on.
 

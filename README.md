@@ -77,6 +77,7 @@ El parche es un único commit sobre el commit `1cece7c328c8d0f56af1fad9901003b60
 | Llamadas de voz en directo                                                                                     |                         |
 | Estados del avatar                                                                                             |                         |
 | Nivel de batería (aproximado, sin calibrar; [detalles](#batería))                                             |                         |
+| Palabra de activación («Hey Muse»)                                                                             |                         |
 | Primera instalación completa desde la imagen única (borrado, escritura, token, emparejamiento, llamada de voz) |                         |
 
 ## Descargas
@@ -262,6 +263,8 @@ Opcional: la placa funciona por completo sin ella. Viene **apagada de fábrica**
 **Cómo se usa:** di «Hey Muse» y sigue hablando **en la misma frase**, sin pausa larga entre la palabra y lo que quieras decir. La escucha solo empieza a grabar el habla que viene después de la palabra; si tarda demasiado en llegar, la detección se descarta sin enviar nada.
 
 **Activarla:** abre el menú del dispositivo y elige la opción de palabra de activación («Wake word»). (En placas con pantalla táctil y menú completo, esa misma opción está dentro de Sonido: Sonido > Wake word.) El comando de serie `>wake.on` también existe, pero es solo una opción de desarrollo para pruebas por terminal, no la forma normal de encenderla.
+
+**Ganancia de micro.** El firmware trae 30 dB de ganancia por defecto. Si «Hey Muse» no se detecta bien, súbela desde el menú del dispositivo (Ajustes → ganancia de micro); 36 dB funcionó bien en las pruebas.
 
 **Aviso de batería.** Mientras la escucha está activa, el micrófono y los códecs quedan encendidos: esta placa no los descansa cuando la pantalla duerme, así que la autonomía con batería baja mucho con la wake word activada.
 
