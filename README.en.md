@@ -36,6 +36,7 @@ Video (Spanish): [Muse de Meta en una placa de 16 $: Waveshare ESP32-S3 por dent
   - [Option A: from the browser (esptool-js)](#option-a-from-the-browser-esptool-js)
   - [Option B: from the terminal (esptool)](#option-b-from-the-terminal-esptool)
 - [Using it](#using-it)
+- [The "Hey Muse" wake word](#the-hey-muse-wake-word)
 - [Battery](#battery)
 - [The screen](#the-screen)
 - [What the eyes mean](#what-the-eyes-mean)
@@ -249,6 +250,29 @@ With `--after no-reset` the board stays stopped when the write ends: press RESET
 | Hold BOOT       | Records a voice note             |
 
 While Muse is talking, the microphone is closed (no echo cancellation).
+
+## The "Hey Muse" wake word
+
+Optional: the board works fully without it. It ships **off**, and only turns on from the device itself — there is no remote command to turn it on, so no one can do that from a distance.
+
+**How to use it:** say "Hey Muse" and keep talking **in the same breath**, with no long pause between the word and what you want to say. Listening only starts recording the speech that comes after the word; if it takes too long to arrive, the detection is dropped without sending anything.
+
+**Turning it on:** open the device's menu and pick the wake-word option ("Wake word"). (On boards with a touch screen and the full menu, that same option sits inside Sound: Sound > Wake word.) The serial command `>wake.on` also exists, but it is only a development option for testing over a terminal, not the normal way to turn it on.
+
+**Battery warning.** While listening is on, the microphone and codecs stay powered: this board doesn't rest them when its screen sleeps, so battery life is much shorter with the wake word on.
+
+**Building it yourself:** apply the three patches in this order (the board one, then this one) and add the `devices/sdkconfig.muse-wakeword` overlay to the build (with the SDK's `tools/muse/board.sh` that's what its `MUSE_WAKEWORD=1` variable does; without it, add it by hand, as below):
+
+```
+git am /path/to/ojos-waveshare-lcd154.patch
+git am /path/to/ojos-wakeword-llamada.patch
+```
+
+```
+idf.py -B build-muse-lcd154-wakeword "-DIDF_TARGET=esp32s3" "-DSDKCONFIG=build-muse-lcd154-wakeword/sdkconfig" "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-waveshare-s3-lcd154;devices/sdkconfig.muse-wakeword" build
+```
+
+Licences for what the wake word brings in (ExecuTorch, ESP-NN, TensorFlow Lite Micro's microfrontend and the model) are in [section 8 of THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#8-the-wake-word-hey-muse-when-built-with-muse_wakeword1).
 
 ## Battery
 

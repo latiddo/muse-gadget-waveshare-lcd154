@@ -1,0 +1,119 @@
+From 0596aec3471ce1c052facf3b5d9d6b5e73cbeb55 Mon Sep 17 00:00:00 2001
+From: rvivenzio <115419896+rvivenzio@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 20:00:00 +0100
+Subject: [PATCH] muse: the wake word opens a live call, like a tap of the talk
+ button
+
+Saying "Hey Muse" used to start a voice note, same as holding the talk
+button: no live back-and-forth, one upload and one reply. On a board
+with CONFIG_MUSE_REALTIME_VOICE (not the StopWatch family, which keeps
+its own start), a wake now opens the same live call a real tap does;
+call_input() still drops every synthetic edge the wake word sends, so
+this only changes how the turn starts, never who can drive the call
+once it is open.
+
+devices/sdkconfig.muse-wakeword: raise the detector to HIGH sensitivity
+(0.13 cutoff against the default 0.22, since the energy VAD can miss a
+quiet first word), give 4000 ms instead of 2500 to start speaking after
+the wake, and 1400 ms instead of 700 of silence before a turn ends, so
+a normal mid-sentence pause does not cut it short. Measured end to end
+on real hardware (Waveshare ESP32-S3-LCD-1.54 and a DIY ESP32-S3 board),
+both before this change (voice notes) and after (live calls opening
+reliably with natural speech).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+---
+ esp32/components/muse/muse_voice.c     | 16 ++++++++++++++++
+ esp32/components/muse_wakeword/Kconfig | 20 ++++++++++++--------
+ esp32/devices/sdkconfig.muse-wakeword  | 10 ++++++++++
+ 3 files changed, 38 insertions(+), 8 deletions(-)
+
+diff --git a/esp32/components/muse/muse_voice.c b/esp32/components/muse/muse_voice.c
+index fe845e72..080c43d7 100644
+--- a/esp32/components/muse/muse_voice.c
++++ b/esp32/components/muse/muse_voice.c
+@@ -2801,6 +2801,22 @@ static void voice_task(void *arg)
+             muse_input_clear_call_pending(s_press_mark);
+             continue;
+         }
++#if CONFIG_MUSE_REALTIME_VOICE && !CONFIG_MUSE_BOARD_M5STACK_STOPWATCH_FAMILY
++        /* A wake word turn opens the live call, exactly like a real BOOT tap
++         * (run_call(false, ...) below): the wake's own timing already
++         * qualified the turn, so there's no hold to measure here. Never the
++         * held-PTT call (ptt && !synthetic, further down) or the note path
++         * below. Once the call is open, call_input() still drops every
++         * synthetic edge (muse_wakeword never drives a live call): this only
++         * changes how the turn starts. */
++        if (synthetic && muse_voice_call_ready()) {
++            pending_down = false;
++            muse_wifi_power(MUSE_WIFI_FULL);
++            run_call(false, 0);
++            pre_reset();
++            continue;
++        }
++#endif
+         /* The hold contract for a press on an awake screen: a tap only
+          * says how. A waking press passed the same threshold just above. The
+          * StopWatch's Wi-Fi realtime call keeps its own start. */
+diff --git a/esp32/components/muse_wakeword/Kconfig b/esp32/components/muse_wakeword/Kconfig
+index 54944938..a8840224 100644
+--- a/esp32/components/muse_wakeword/Kconfig
++++ b/esp32/components/muse_wakeword/Kconfig
+@@ -28,8 +28,11 @@ menu "Muse wake word"
+         depends on SPIRAM && !MUSE_UI_FREEINK
+         default n
+         help
+-            Saying "Hey Muse" starts the same voice note as holding the
+-            talk button. This only compiles the feature in: listening also
++            Saying "Hey Muse" opens the same live call as a tap of the
++            talk button, on a board with CONFIG_MUSE_REALTIME_VOICE (and not
++            the StopWatch family, which keeps its own start); elsewhere it
++            starts the same voice note as holding the talk button. This
++            only compiles the feature in: listening also
+             needs the opt-in on the device itself (Settings > Sound, the
+             quick menu, or "wake.on" over serial), so flashing this
+             firmware never starts listening on its own. No board overlay
+@@ -44,12 +47,13 @@ menu "Muse wake word"
+             streaming model in models/hey_muse.pte, through ExecuTorch's
+             ESP-NN delegate, on TensorFlow Lite Micro's microfrontend
+             features (models/README.md has the model card). Audio leaves
+-            the device only after a detection, as a voice note that
+-            starts at most 1 s before the speech following it (so it
+-            includes the wake word) and ends with that speech, the talk
+-            button, or 15 s. A detection with no speech after it sends
+-            nothing; one followed by speech sends a voice note, so a
+-            false trigger near conversation uploads one.
++            the device only after a detection, starting at most 1 s before
++            the speech following it (so it includes the wake word). A
++            detection with no speech after it sends nothing; one followed
++            by speech opens the turn, so a false trigger near conversation
++            still opens one. As a voice note, it ends with that speech,
++            the talk button, or 15 s; as a live call, it runs on like any
++            other call, until it's hung up.
+ 
+             On a SenseCAP Watcher with the full UI the detector takes
+             about 2.5 ms of CPU per 30 ms (8 to 9% of one core at
+diff --git a/esp32/devices/sdkconfig.muse-wakeword b/esp32/devices/sdkconfig.muse-wakeword
+index 82477031..93bba53d 100644
+--- a/esp32/devices/sdkconfig.muse-wakeword
++++ b/esp32/devices/sdkconfig.muse-wakeword
+@@ -19,6 +19,16 @@
+ # components/muse_wakeword/README.md has the measurements behind these.
+ CONFIG_MUSE_WAKEWORD_ENABLE=y
+ 
++# Easier to trigger, and more time to start speaking after the wake: the
++# energy VAD can miss a quiet first word, and HIGH sensitivity (0.13 cutoff,
++# against the default 0.22) needs less signal to fire.
++CONFIG_MUSE_WAKEWORD_SENSITIVITY_HIGH=y
++CONFIG_MUSE_WAKEWORD_START_TIMEOUT_MS=4000
++
++# A normal mid-sentence pause (a breath, choosing the next word) cuts the
++# turn short at the default 700 ms.
++CONFIG_MUSE_WAKEWORD_END_SILENCE_MS=1400
++
+ # The runner leaves too little internal RAM for an 8 KB helper-task stack
+ # (the Muse VM lookup), so setup-task stacks go to PSRAM, as on the
+ # StopWatch and CrowPanel boards. The PSRAM gate in helper_task.h keeps
+-- 
+2.56.0.windows.3
+

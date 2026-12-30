@@ -233,7 +233,54 @@ settings as derived.
 Likewise, the Waveshare schematic and pinout page are cited as sources of
 facts (pin assignments), not copied material.
 
-## 8. Not covered here
+## 8. The wake word ("Hey Muse"), when built with `MUSE_WAKEWORD=1`
+
+**Not in the binaries listed above.** `MUSE_WAKEWORD_ENABLE` defaults to `n`
+and the published builds don't turn it on, so none of this is in
+`muse-gadget.bin` as released; this section documents it for anyone who
+builds with `MUSE_WAKEWORD=1` on top of this board's patch.
+
+| | |
+|---|---|
+| Component | `muse_wakeword` (`esp32/components/muse_wakeword`) and the embedded model `models/hey_muse.pte` (23,492 bytes), part of the same base commit `1cece7c3` as section 1 |
+| Licence | Apache-2.0, Copyright (c) Meta Platforms, Inc. and affiliates |
+| Origin | https://github.com/meta/muse-gadget-sdk |
+| Attribution | Yes, same as section 1 |
+| Text | `licenses/Apache-2.0_muse-gadget-sdk_LICENSE.txt` (same file; no separate text, it's the same repository and licence) |
+
+The model's own training-data attribution — public-domain, CC0 and CC BY
+datasets, with GPL-3.0 tools (Piper, espeak-ng) used only to generate
+training audio, nothing of them shipped — is Meta's
+[`components/muse_wakeword/models/ATTRIBUTION.md`](https://github.com/meta/muse-gadget-sdk/blob/1cece7c328c8d0f56af1fad9901003b60bbe4ba1/esp32/components/muse_wakeword/models/ATTRIBUTION.md)
+in the upstream SDK tree; not copied here since it's not our file to redistribute separately and the
+link above pins the exact commit it was read at.
+
+Turning the wake word on also pulls three packages from the ESP Component
+Registry that the published binaries never download (the component manager
+only asks for them when `MUSE_WAKEWORD_EXECUTORCH=y`, which the opt-in
+implies):
+
+| Component | Version | Licence | Origin | Attribution | Text |
+|---|---|---|---|---|---|
+| ExecuTorch runtime and its ESP-NN delegate (`pytorch/executorch`) | 1.6.0-dev.20261112 | BSD-3-Clause (ExecuTorch's own code), Copyright (c) Meta Platforms and the contributors named in its `LICENSE` (Arm, Qualcomm, Apple, MediaTek, NXP, Samsung, Intel) | https://github.com/pytorch/executorch | Yes | `BSD-3-Clause_executorch_LICENSE.txt` |
+| — FlatBuffers (Google), vendored at `priv_include/flatbuffers/` | as bundled in the above | Apache-2.0 | https://github.com/google/flatbuffers | Yes | `Apache-2.0_executorch-flatbuffers_LICENSE.txt` |
+| — LLVM code, `function_ref.h` (Apache-2.0 WITH LLVM-exception) and `array_ref.h` (NCSA), both vendored into PyTorch c10's headers | as bundled in the above | Apache-2.0 WITH LLVM-exception, and the legacy University of Illinois/NCSA licence (both texts are in the one upstream file) | https://github.com/llvm/llvm-project | Yes | `Apache-2.0_executorch-llvm_LICENSE.txt` |
+| — musl's `nextafter`, the inspiration for one function in `BFloat16-math.h` | as bundled in the above | MIT, Copyright © 2005-2020 Rich Felker, et al. | https://git.musl-libc.org/cgit/musl/tree/COPYRIGHT | Courtesy (the code is "inspired from", not copied verbatim; the comment's own licence notice is kept anyway) | `MIT_executorch-musl_header-excerpt.txt` |
+| ESP-NN kernels for the delegate (`espressif/esp-nn`) | 1.5.0 | Apache-2.0, Copyright (C) 2020-2026 Espressif Systems | https://components.espressif.com/components/espressif/esp-nn | Yes | `Apache-2.0_esp-nn_LICENSE.txt` |
+| TensorFlow Lite Micro's microfrontend, as a standalone component (`esphome/esp-micro-speech-features`) | 1.2.3 | Apache-2.0, Copyright 2018 The TensorFlow Authors; modifications Copyright 2024 Kevin Ahrendt | https://github.com/kahrendt/ESPMicroSpeechFeatures | Yes | `Apache-2.0_esp-micro-speech-features_LICENSE.txt` |
+
+**What this leaves unconfirmed:** PyTorch c10's own vendored BSD-3-Clause
+headers (`include/c10/`, `include/torch/`) carry no separate licence file in
+the component — ExecuTorch's `THIRD_PARTY_LICENSES/README.md` says they are
+"exact copies from PyTorch core" and covered by ExecuTorch's own `LICENSE`
+(the same BSD-3-Clause text already listed above), so no extra file is added
+for them; this is ExecuTorch's own statement, not independently verified
+against PyTorch core's repository. The `esp-micro-speech-features` registry
+page names no copyright holder of its own; the one used above is read from
+the source files themselves (`include/frontend.h` and others), not from the
+registry.
+
+## 9. Not covered here
 
 * The Muse service the firmware talks to (gadgets.muse.ai) and its terms: the
   token's conditions (personal, non-commercial use) are the user's, not part of
@@ -241,10 +288,13 @@ facts (pin assignments), not copied material.
 * The tools used to build (ESP-IDF's Python tools, CMake, Ninja, Zig, esptool)
   are not in the binary.
 
-## 9. Still not verified (state of 2026-12-18)
+## 10. Still not verified (state of 2026-12-18)
 
 * **`test_reply.mp3`** (22,125 bytes, linked in): origin and licence unknown;
   see section 5.
+* **The wake word's vendored BSD-3-Clause headers** (PyTorch c10 inside
+  ExecuTorch) and the copyright holder of `esp-micro-speech-features`: see the
+  note at the end of section 8.
 * **UNSCII** at its own source: **verified on 2026-12-27** at
   https://viznut.fi/unscii/ (valid TLS certificate). The page is byte-for-byte
   the copy in `licenses/unscii_licence-statement_from-lvgl.html`, and states
