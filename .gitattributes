@@ -2,3 +2,9 @@
 *.patch -text
 *.bin   binary
 *.jpg   binary
+
+# Same for the license texts and their checksum file: the SHA-256 values
+# in SHA256SUMS.txt were computed on the LF bytes, so a Windows clone that
+# converts them to CRLF on checkout breaks the `sha256sum -c` check.
+licenses/** -text
+SHA256SUMS.txt -text
