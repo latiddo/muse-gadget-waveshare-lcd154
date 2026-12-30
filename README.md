@@ -81,13 +81,15 @@ El parche es un único commit sobre el commit `1cece7c328c8d0f56af1fad9901003b60
 
 ## Descargas
 
-Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Se compilaron a partir del parche con ESP-IDF v6.0.3; la cadena de versión que llevan dentro es `1.0.0+gf8c3269c`.
+Los archivos del firmware están en la página de **Releases** de este repositorio, no en el repositorio en sí. Cada release trae 4 archivos `.bin`: con y sin la [palabra de activación](#palabra-de-activación-hey-muse) (apagada por defecto en los dos, también en los que la llevan compilada). Se compilaron con ESP-IDF v6.0.3.
 
-| Archivo                                 | Para qué sirve                                                                       |
-| --------------------------------------- | ------------------------------------------------------------------------------------ |
-| `muse-gadget-waveshare-lcd154-full.bin` | Primera instalación: toda la memoria flash en un solo archivo, que se escribe en 0x0 |
-| `muse-gadget.bin`                       | Actualizar: solo la aplicación, que se escribe en 0x20000                            |
-| `SHA256.txt`                            | Para comprobar los dos archivos anteriores                                           |
+| Archivo                                          | Para qué sirve                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `muse-gadget-waveshare-lcd154-full.bin`           | Primera instalación, sin palabra de activación: toda la memoria flash en un solo archivo, que se escribe en 0x0 |
+| `muse-gadget.bin`                                 | Actualizar, sin palabra de activación: solo la aplicación, que se escribe en 0x20000 |
+| `muse-gadget-waveshare-lcd154-wakeword-full.bin`  | Primera instalación, con palabra de activación: toda la memoria flash en un solo archivo, que se escribe en 0x0 |
+| `muse-gadget-wakeword.bin`                        | Actualizar, con palabra de activación: solo la aplicación, que se escribe en 0x20000 |
+| `SHA256.txt`                                      | Para comprobar los cuatro archivos anteriores                                       |
 
 ## Antes de empezar: tu propio token
 
