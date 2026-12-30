@@ -71,11 +71,12 @@ The patch is a single commit on top of SDK commit `1cece7c328c8d0f56af1fad990100
 | Tested on the real board                                                            | Not tested             |
 | ----------------------------------------------------------------------------------- | ----------------------- |
 | Pairing, Wi-Fi, token                                                               | Waking from power-off   |
-| Text replies from Muse                                                              | PLUS and PWR keys       |
+| Text replies from Muse                                                              | PWR key                 |
 | Live voice calls                                                                    |                          |
 | Avatar states                                                                       |                          |
 | Battery level (approximate, uncalibrated; [details](#battery))                      |                          |
 | Wake word ("Hey Muse")                                                               |                          |
+| PLUS key (opens the menu and moves down the options)                                 |                          |
 | First full install from the single image (erase, write, token, pairing, voice call) |                          |
 
 ## Downloads
@@ -247,10 +248,12 @@ With `--after no-reset` the board stays stopped when the write ends: press RESET
 
 ## Using it
 
-| Action          | Result                           |
-| --------------- | -------------------------------- |
-| One tap on BOOT | Starts or ends a live voice call |
-| Hold BOOT       | Records a voice note             |
+| Action                  | Result                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One tap on BOOT         | Starts or ends a live voice call                                                                                                                        |
+| Hold BOOT               | Records a voice note while it's held (a seconds counter goes with it); letting go sends it, and the reply arrives below as text/captions, with no voice |
+| PLUS                    | Opens the menu; each press moves down to the next option                                                                                                |
+| BOOT with the menu open | Picks the highlighted option (for example, turning on "Wake word")                                                                                      |
 
 While Muse is talking, the microphone is closed (no echo cancellation).
 
@@ -260,7 +263,7 @@ Optional: the board works fully without it. It ships **off**, and only turns on 
 
 **How to use it:** say "Hey Muse" and keep talking **in the same breath**, with no long pause between the word and what you want to say. Listening only starts recording the speech that comes after the word; if it takes too long to arrive, the detection is dropped without sending anything.
 
-**Turning it on:** open the device's menu and pick the wake-word option ("Wake word"). (On boards with a touch screen and the full menu, that same option sits inside Sound: Sound > Wake word.) The serial command `>wake.on` also exists, but it is only a development option for testing over a terminal, not the normal way to turn it on.
+**Turning it on:** press PLUS to open the menu, keep pressing PLUS until the wake-word option ("Wake word") is highlighted, and press BOOT to pick it. (On boards with a touch screen and the full menu, that same option sits inside Sound: Sound > Wake word.) The serial command `>wake.on` also exists, but it is only a development option for testing over a terminal, not the normal way to turn it on.
 
 **Microphone gain.** The firmware ships with 30 dB of gain by default. If "Hey Muse" isn't detected well, raise it from the device's menu (Settings → microphone gain); 36 dB worked well in testing.
 
@@ -317,7 +320,7 @@ The picture freezes each pose at one moment; on the screen the eyes move between
 
 - Pairing, Wi-Fi and chat all go through Meta's servers. If the board shows "Can't reach Muse" and the app works, send Muse a message from the app: the virtual machine may have been asleep.
 - Logs contain your Wi-Fi name and your VM id. Remove them before posting anywhere.
-- Holding the board button for 5 seconds erases the pairing and the saved Wi-Fi.
+- Holding the BOOT key for 5 seconds does **not** erase the pairing. To erase the pairing, open the menu with PLUS, move down with PLUS to "Reset pairing" and press BOOT to pick it.
 - While "community devices" is on in the Muse app, a paired gadget has full access to your Muse agent. Only pair firmware you built or trust.
 
 ## License

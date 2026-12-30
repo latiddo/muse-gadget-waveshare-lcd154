@@ -73,11 +73,12 @@ El parche es un único commit sobre el commit `1cece7c328c8d0f56af1fad9901003b60
 | Probado en la placa real                                                                                       | Sin probar            |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Emparejamiento, Wi-Fi, token                                                                                   | Despertar tras apagar  |
-| Respuestas de texto de Muse                                                                                    | Teclas PLUS y PWR      |
+| Respuestas de texto de Muse                                                                                    | Tecla PWR              |
 | Llamadas de voz en directo                                                                                     |                         |
 | Estados del avatar                                                                                             |                         |
 | Nivel de batería (aproximado, sin calibrar; [detalles](#batería))                                             |                         |
 | Palabra de activación («Hey Muse»)                                                                             |                         |
+| Tecla PLUS (abre el menú y baja por las opciones)                                                              |                         |
 | Primera instalación completa desde la imagen única (borrado, escritura, token, emparejamiento, llamada de voz) |                         |
 
 ## Descargas
@@ -249,10 +250,12 @@ Con `--after no-reset` la placa se queda parada cuando termina la escritura: pul
 
 ## Uso
 
-| Acción                | Resultado                                      |
-| --------------------- | ---------------------------------------------- |
-| Una pulsación en BOOT | Inicia o termina una llamada de voz en directo |
-| Mantener pulsado BOOT | Graba una nota de voz                          |
+| Acción                   | Resultado                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Una pulsación en BOOT    | Inicia o termina una llamada de voz en directo                                                                                                                           |
+| Mantener pulsado BOOT    | Graba una nota de voz mientras lo mantienes pulsado (un contador de segundos la acompaña); al soltar se envía, y la respuesta llega abajo como texto/subtítulos, sin voz |
+| PLUS                     | Abre el menú; cada pulsación baja a la opción siguiente                                                                                                                  |
+| BOOT con el menú abierto | Elige la opción resaltada (por ejemplo, activar «Wake word»)                                                                                                             |
 
 Mientras Muse habla, el micrófono está cerrado (no hay cancelación de eco).
 
@@ -262,7 +265,7 @@ Opcional: la placa funciona por completo sin ella. Viene **apagada de fábrica**
 
 **Cómo se usa:** di «Hey Muse» y sigue hablando **en la misma frase**, sin pausa larga entre la palabra y lo que quieras decir. La escucha solo empieza a grabar el habla que viene después de la palabra; si tarda demasiado en llegar, la detección se descarta sin enviar nada.
 
-**Activarla:** abre el menú del dispositivo y elige la opción de palabra de activación («Wake word»). (En placas con pantalla táctil y menú completo, esa misma opción está dentro de Sonido: Sonido > Wake word.) El comando de serie `>wake.on` también existe, pero es solo una opción de desarrollo para pruebas por terminal, no la forma normal de encenderla.
+**Activarla:** pulsa PLUS para abrir el menú, sigue pulsando PLUS hasta resaltar la opción de palabra de activación («Wake word») y pulsa BOOT para elegirla. (En placas con pantalla táctil y menú completo, esa misma opción está dentro de Sonido: Sonido > Wake word.) El comando de serie `>wake.on` también existe, pero es solo una opción de desarrollo para pruebas por terminal, no la forma normal de encenderla.
 
 **Ganancia de micro.** El firmware trae 30 dB de ganancia por defecto. Si «Hey Muse» no se detecta bien, súbela desde el menú del dispositivo (Ajustes → ganancia de micro); 36 dB funcionó bien en las pruebas.
 
@@ -319,7 +322,7 @@ La imagen congela cada pose en un instante; en la pantalla los ojos se mueven de
 
 - El emparejamiento, el Wi-Fi y el chat pasan todos por los servidores de Meta. Si la placa muestra "Can't reach Muse" y la app funciona, envía un mensaje a Muse desde la app: puede que la máquina virtual estuviera dormida.
 - Los registros (logs) contienen el nombre de tu Wi-Fi y el id de tu máquina virtual (VM). Bórralos antes de publicarlos en cualquier sitio.
-- Mantener pulsado el botón de la placa durante 5 segundos borra el emparejamiento y el Wi-Fi guardado.
+- Mantener pulsado BOOT 5 segundos **no** borra el emparejamiento. Para borrar el emparejamiento, abre el menú con PLUS, baja con PLUS hasta «Reset pairing» y pulsa BOOT para elegirla.
 - Mientras "community devices" esté activado en la app de Muse, un gadget emparejado tiene acceso completo a tu agente de Muse. Empareja solo firmware que hayas compilado tú o en el que confíes.
 
 ## Licencia
